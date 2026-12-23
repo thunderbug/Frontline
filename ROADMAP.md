@@ -7,6 +7,6 @@
 - [x] Phase 4 — Classes and teamwork, approved
 - [x] Phase 5 — First objective map, verified
 - [x] Phase 6 — Playtesting and balance, verified technically
-- [ ] Phase 7 — Art, animation and audio, owner review
-- [ ] Phase 8 — Release preparation
-- [ ] Phase 9 — Expansion
+- [x] Phase 7 — Art, animation and audio, owner review
+- [x] Phase 8 — Release preparation, verified technically
+- [ ] Phase 9 — Expansion, first increment complete

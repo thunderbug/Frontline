@@ -14,6 +14,8 @@ Phase 7 — Art, animation and audio.
 - Added server telemetry and 6/12-client load checks for balance work.
 - Added the initial procedural faction palette and HUD presentation pass.
 - Added client prediction, server reconciliation and remote-player interpolation.
+- Added desktop connection menu, persistent settings and Linux client/server build presets.
+- Added Support resupply and Scout team-only sighting abilities.
 - Renamed the project to Frontline after Phase 0 approval.
 - Created the Godot project skeleton.
 - Selected and documented Godot 4.8.
@@ -26,4 +28,4 @@ Godot 4.8 was installed locally. Movement, networking, combat, class, objective 
 
 ## Next action
 
-Review prediction feel and the visual palette, then proceed to release preparation.
+Review the menu, Support and Scout abilities, graphical marker and remaining art/audio placeholders.
