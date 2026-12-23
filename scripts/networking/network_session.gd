@@ -11,10 +11,12 @@ const BODY := preload("res://scenes/player/movement_body.tscn")
 const LOCAL_VIEW := preload("res://scenes/player/local_view.tscn")
 const Arena := preload("res://scripts/networking/network_arena.gd")
 const Telemetry := preload("res://scripts/networking/server_telemetry.gd")
+const ClientMotion := preload("res://scripts/networking/client_motion.gd")
 const SERVER_ID: int = 1
 const MAX_PLAYERS: int = 12
 const DEFAULT_PORT: int = 24580
 const SNAPSHOT_INTERVAL: int = 3
+const INTERPOLATION_DELAY: int = SNAPSHOT_INTERVAL + 1
 const SNAPSHOT_WIDTH: int = 12
 const COMBAT_WIDTH: int = 19
 const ENET_CHANNELS: int = 3
@@ -24,6 +26,7 @@ const INPUT_TIMEOUT_TICKS: int = 10
 
 class PlayerSlot:
 	var body: PlayerMovement
+	var motion: ClientMotion
 	var spawn_index: int = 0
 	var input := NetworkInput.new()
 	var pending: Dictionary[int, NetworkInput] = {}
@@ -42,6 +45,8 @@ var _server: bool = false
 var _peer: ENetMultiplayerPeer
 var _server_tick: int = 0
 var _latest_snapshot: int = 0
+var _render_tick: float = 0.0
+var _playback_speed: float = 1.0
 var _latest_combat_snapshot: int = 0
 var _local_sequence: int = 0
 var _recent_inputs: Array[NetworkInput] = []
@@ -59,6 +64,7 @@ func start_server(
 	if result != OK:
 		return result
 	_server = true
+	set_process(false)
 	if telemetry:
 		_telemetry = Telemetry.new()
 	if objective_rules != null:
@@ -210,6 +216,7 @@ func _spawn_player(peer_id: int, spawn: Vector3, index: int) -> void:
 	if _players.has(peer_id):
 		return
 	var slot := _add_player(peer_id, spawn, index)
+	slot.motion = ClientMotion.new()
 	if _show_client:
 		if peer_id == multiplayer.get_unique_id():
 			var view := LOCAL_VIEW.instantiate() as LocalPlayer
@@ -266,6 +273,15 @@ func send_input(
 	input.revive = revive
 	input.team = team
 	input.observed_tick = _latest_snapshot
+	var local_id := multiplayer.get_unique_id()
+	var slot := _players[local_id]
+	if fire:
+		# Aim at the displayed remote poses, subject to the server's rewind cap.
+		var first_tick := mini(_combat_players[local_id].life_start, _latest_snapshot)
+		input.observed_tick = clampi(roundi(_render_tick), first_tick, _latest_snapshot)
+	slot.motion.queue_input(input)
+	if Engine.is_in_physics_frame():
+		slot.motion.predict(slot.body, get_physics_process_delta_time())
 	_recent_inputs.push_back(input)
 	if _recent_inputs.size() > INPUT_REDUNDANCY:
 		_recent_inputs.pop_front()
@@ -302,6 +318,10 @@ func _receive_inputs(packet: PackedFloat64Array) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _server:
+		if not _players.is_empty():
+			var local: PlayerSlot = _players.get(multiplayer.get_unique_id())
+			if local != null:
+				local.motion.predict(local.body, delta)
 		return
 	var started := Time.get_ticks_usec() if _telemetry != null else 0
 	var previous_phase := _round.phase if _round != null else -1
@@ -317,7 +337,7 @@ func _physics_process(delta: float) -> void:
 		if combat_player.respawn_tick > 0 and _server_tick >= combat_player.respawn_tick:
 			_respawn_player(slot, combat_player)
 		combat_player.advance(_server_tick, delta)
-		if _simulate_player(slot, delta, combat_player.is_alive()):
+		if _simulate_player(slot, delta, combat_player):
 			actions[peer_id] = slot.input
 		if _round != null and combat_player.is_alive() and slot.body.position.y < SiltworksArena.FALL_Y:
 			if active:
@@ -408,7 +428,7 @@ func _respawn_player(slot: PlayerSlot, player: CombatPlayer) -> void:
 	slot.input.crouch = false
 
 
-func _simulate_player(slot: PlayerSlot, delta: float, alive: bool) -> bool:
+func _simulate_player(slot: PlayerSlot, delta: float, player: CombatPlayer) -> bool:
 	var next_sequence := NetworkInput.MAX_SEQUENCE + 1
 	for sequence: int in slot.pending:
 		next_sequence = mini(next_sequence, sequence)
@@ -417,12 +437,14 @@ func _simulate_player(slot: PlayerSlot, delta: float, alive: bool) -> bool:
 		slot.input = slot.pending[next_sequence]
 		slot.pending.erase(next_sequence)
 		slot.last_input_tick = _server_tick
-	if not alive:
+	if not player.is_alive():
 		return has_command
-	var active := _server_tick - slot.last_input_tick <= INPUT_TIMEOUT_TICKS
 	var command := slot.input
+	var current_life := command.observed_tick >= player.life_start
+	var active := current_life and _server_tick - slot.last_input_tick <= INPUT_TIMEOUT_TICKS
 	slot.body.simulate(
-		command.axis if active else Vector2.ZERO, command.yaw, has_command and command.jump,
+		command.axis if active else Vector2.ZERO, command.yaw if current_life else slot.body.rotation.y,
+		active and has_command and command.jump,
 		active and command.sprint, active and command.crouch, delta
 	)
 	return has_command
@@ -495,8 +517,8 @@ func _receive_combat_snapshot(
 		player.revived_life = bool(packet[offset + 17])
 		_players[peer_id].spawn_index = packet[offset + 18]
 		player.team = _players[peer_id].spawn_index % 2
+		_players[peer_id].motion.observe_life(body, tick, player.life_start, player.is_alive())
 		if first_snapshot or was_alive != player.is_alive() or player.team != previous_team:
-			CombatMatch.set_living_collision(body, player.is_alive())
 			var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
 			if visual != null:
 				visual.mesh.material.albedo_color = CombatMatch.TEAM_COLORS[player.team]
@@ -524,6 +546,9 @@ func _send_snapshot() -> void:
 		var state := slot.body.capture_state()
 		var flags := int(state.grounded) | (int(state.crouching) << 1)
 		flags |= (int(state.sprinting) << 2) | (int(state.sprint_exhausted) << 3)
+		# Keep the lifecycle with its pose, without increasing the 12-player packet.
+		var player := _combat_players[peer_id]
+		flags |= (int(player.is_alive()) << 4) | (player.life_start << 5)
 		packet.append_array(PackedFloat64Array([
 			peer_id, slot.input.sequence,
 			state.position.x, state.position.y, state.position.z, state.yaw,
@@ -538,6 +563,13 @@ func _receive_snapshot(tick: int, packet: PackedFloat64Array) -> void:
 	if tick <= _latest_snapshot or packet.size() % SNAPSHOT_WIDTH != 0:
 		return
 	_latest_snapshot = tick
+	# Correct small clock drift gradually. Rebase after stalls or first connect.
+	var clock_error := tick - INTERPOLATION_DELAY - _render_tick
+	if absf(clock_error) > SNAPSHOT_INTERVAL * 2:
+		_render_tick = maxf(0.0, tick - INTERPOLATION_DELAY)
+		_playback_speed = 1.0
+	else:
+		_playback_speed = clampf(1.0 + clock_error * 0.05, 0.9, 1.1)
 	for offset in range(0, packet.size(), SNAPSHOT_WIDTH):
 		var peer_id := int(packet[offset])
 		var body := get_player(peer_id)
@@ -554,15 +586,32 @@ func _receive_snapshot(tick: int, packet: PackedFloat64Array) -> void:
 		state.sprint_exhausted = bool(flags & 8)
 		state.stamina = packet[offset + 10]
 		state.recovery_delay = packet[offset + 11]
-		body.restore_state(state)
+		var acknowledged := int(packet[offset + 1])
+		_players[peer_id].motion.receive(
+			body, peer_id == multiplayer.get_unique_id(), tick, acknowledged, state,
+			flags >> 5, bool(flags & 16)
+		)
+		snapshot_received.emit(peer_id, tick, acknowledged, state)
+
+
+func _process(delta: float) -> void:
+	if _players.is_empty():
+		return
+	_render_tick = minf(_latest_snapshot, _render_tick + delta * Engine.physics_ticks_per_second * _playback_speed)
+	var local_id := multiplayer.get_unique_id()
+	for peer_id: int in _players:
+		if peer_id == local_id:
+			continue
+		var slot := _players[peer_id]
+		var body := slot.body
+		slot.motion.interpolate(body, _render_tick)
 		var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
 		if visual != null:
-			var height := PlayerMovement.CROUCH_HEIGHT if state.crouching else PlayerMovement.STANDING_HEIGHT
-			if not _combat_players[peer_id].is_alive():
+			var height := PlayerMovement.CROUCH_HEIGHT if body.crouching else PlayerMovement.STANDING_HEIGHT
+			if not slot.motion.alive:
 				height = 0.24
 			visual.scale.y = height / PlayerMovement.STANDING_HEIGHT
 			visual.position.y = PlayerMovement.STANDING_HEIGHT * visual.scale.y * 0.5
-		snapshot_received.emit(peer_id, tick, int(packet[offset + 1]), state)
 
 
 func get_station_state() -> int:
