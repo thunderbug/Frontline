@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FactionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/faction_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ironbank"
+unit_name = "Ironbank Detachment"
+coalition = "Axis side"
+uniform_color = Color(0.31, 0.35, 0.38, 1)
+helmet_color = Color(0.20, 0.23, 0.25, 1)
+marker_color = Color(0.69, 0.79, 0.89, 1)
+character_names = PackedStringArray("Anton Keller", "Greta Voss", "Emil Rehn", "Milan Hess", "Ilse Dorn")
+complexions = PackedColorArray(0.70, 0.51, 0.39, 1, 0.83, 0.63, 0.51, 1, 0.65, 0.44, 0.32, 1, 0.57, 0.39, 0.29, 1, 0.77, 0.58, 0.44, 1)

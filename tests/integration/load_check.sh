@@ -69,7 +69,7 @@ for _ in {1..40}; do
 done
 if ! grep -Fq 'left (0/12)' "$logs/server.log" ||
    ! grep -Fq '"event":"server_window"' "$logs/server.log" ||
-   ! grep -Fq '"winner":"Ember"' "$logs/server.log" ||
+   ! grep -Fq '"winner":"Ironbank"' "$logs/server.log" ||
    grep -Eq 'SCRIPT ERROR|^ERROR:' "$logs"/*.log; then
   result=1
 fi

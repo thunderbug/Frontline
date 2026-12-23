@@ -207,6 +207,10 @@ func _build_menu() -> void:
 	var title := _label(fields, "Frontline")
 	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", Color("#79d2dc"))
+	_label(fields, "Siltworks  |  Western Europe, 1944")
+	for faction: FactionDefinition in CombatMatch.FACTIONS:
+		var caption := _label(fields, "%s  ·  %s" % [faction.unit_name, faction.coalition])
+		caption.add_theme_color_override("font_color", faction.marker_color)
 	_host = LineEdit.new()
 	_host.text = settings.host
 	_host.max_length = 253

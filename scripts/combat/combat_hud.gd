@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 func update_status(
-	player: CombatPlayer, tick: int, tide: int, ember: int, view: LocalPlayer,
+	player: CombatPlayer, tick: int, attack_score: int, defend_score: int, view: LocalPlayer,
 	abilities: ClassAbilities, round_state: ObjectiveRound = null
 ) -> void:
 	_view = view
@@ -41,8 +41,11 @@ func update_status(
 		_hit_time = 0.20
 	_previous_hits = player.hits
 	var index := player.active_weapon
-	_status.text = "%s  |  Tide %d – %d Ember\n%d HP  •  %s  %d / %d  •  %d K / %d D" % [
-		CombatMatch.TEAM_NAMES[player.team], tide, ember, player.health,
+	var faction := CombatMatch.FACTIONS[player.team]
+	_status.text = "%s  |  %s\n%s %d – %d %s\n%d HP  •  %s  %d / %d  •  %d K / %d D" % [
+		faction.character_names[player.role], faction.unit_name,
+		CombatMatch.FACTIONS[0].display_name, attack_score,
+		defend_score, CombatMatch.FACTIONS[1].display_name, player.health,
 		CombatPlayer.WEAPONS[index].display_name, player.magazines[index], player.reserve[index],
 		player.kills, player.deaths,
 	]
@@ -87,19 +90,22 @@ func update_status(
 
 func _update_objective(round_state: ObjectiveRound, player: CombatPlayer, tick: int) -> void:
 	var seconds := float(maxi(0, round_state.deadline - tick)) / Engine.physics_ticks_per_second
+	var team_selection := "8 %s / 9 %s" % [
+		CombatMatch.FACTIONS[0].display_name, CombatMatch.FACTIONS[1].display_name,
+	]
 	_status.text += "\nSiltworks  |  Round %d" % round_state.number
 	match round_state.phase:
 		ObjectiveRound.Phase.WAITING:
-			_status.text += "\nWaiting for both teams  |  8 Tide / 9 Ember"
+			_status.text += "\nWaiting for both teams  |  " + team_selection
 		ObjectiveRound.Phase.WARMUP:
-			_status.text += "\nRound starts in %.0fs  |  8 Tide / 9 Ember" % ceilf(seconds)
+			_status.text += "\nRound starts in %.0fs  |  %s" % [ceilf(seconds), team_selection]
 		ObjectiveRound.Phase.ACTIVE:
 			var tasks: Array[String] = [
 				"Build the bridge", "Arm the relay core", "Defuse the relay core", "Relay core destroyed",
 			]
 			var team := round_state.working_team()
 			_status.text += "\n%.0fs  |  %s • %s" % [
-				ceilf(seconds), CombatMatch.TEAM_NAMES[team], tasks[round_state.objective],
+				ceilf(seconds), CombatMatch.FACTIONS[team].display_name, tasks[round_state.objective],
 			]
 			if round_state.objective == ObjectiveRound.Objective.ARMED:
 				var fuse := float(maxi(0, round_state.fuse_end - tick)) / Engine.physics_ticks_per_second
@@ -108,8 +114,8 @@ func _update_objective(round_state: ObjectiveRound, player: CombatPlayer, tick: 
 				var percent := roundi(100.0 * round_state.progress / round_state.needed_work())
 				_status.text += "\nFace the objective and hold F  |  %d%%" % percent
 		ObjectiveRound.Phase.RESULT:
-			_status.text += "\n%s wins  |  Next round in %.0fs  |  8 Tide / 9 Ember" % [
-				CombatMatch.TEAM_NAMES[round_state.winner], ceilf(seconds),
+			_status.text += "\n%s wins  |  Next round in %.0fs  |  %s" % [
+				CombatMatch.FACTIONS[round_state.winner].display_name, ceilf(seconds), team_selection,
 			]
 
 

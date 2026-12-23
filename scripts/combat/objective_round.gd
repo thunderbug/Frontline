@@ -124,7 +124,7 @@ func _finish(team: int, tick: int) -> void:
 	deadline = tick + _ticks(rules.result_seconds)
 	fuse_end = 0
 	progress = 0
-	print("Siltworks round %d won by %s" % [number, CombatMatch.TEAM_NAMES[team]])
+	print("Siltworks round %d won by %s" % [number, CombatMatch.FACTIONS[team].display_name])
 
 
 func _ticks(seconds: float) -> int:

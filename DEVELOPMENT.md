@@ -13,6 +13,7 @@ Phase 7 — Art, animation and audio.
 - Implemented the original Siltworks bridge-and-relay objective map and round flow.
 - Added server telemetry and 6/12-client load checks for balance work.
 - Added the initial procedural faction palette and HUD presentation pass.
+- Set Siltworks in fictional Western Europe in 1944. Added Breakwater Section on the Allied side and Ironbank Detachment on the Axis side, with five original character models and names per faction.
 - Added client prediction, server reconciliation and remote-player interpolation.
 - Added desktop connection menu, persistent settings and Linux client/server build presets.
 - Added Support resupply and Scout team-only sighting abilities.
@@ -28,4 +29,4 @@ Godot 4.8 was installed locally. Movement, networking, combat, class, objective 
 
 ## Next action
 
-Review the menu, Support and Scout abilities, graphical marker and remaining art/audio placeholders.
+Review the two faction silhouettes in a graphical match, then continue with period weapon presentation and finished character art.

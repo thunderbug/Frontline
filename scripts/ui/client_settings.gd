@@ -27,8 +27,8 @@ const ACTIONS := {
 	&"class_scout": "Select Scout",
 	&"class_ability": "Class ability",
 	&"class_revive": "Revive",
-	&"team_tide": "Join Tide",
-	&"team_ember": "Join Ember",
+	&"team_tide": "Join Breakwater",
+	&"team_ember": "Join Ironbank",
 }
 
 static var sensitivity: float = 1.0

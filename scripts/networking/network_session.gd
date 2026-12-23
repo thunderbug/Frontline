@@ -231,22 +231,11 @@ func _spawn_player(peer_id: int, spawn: Vector3, index: int) -> void:
 			_hud = CombatHud.new()
 			add_child(_hud)
 		else:
-			_add_remote_visual(slot.body, _combat_players[peer_id].team)
+			var visual := FactionCharacter.new()
+			visual.name = "RemoteVisual"
+			slot.body.add_child(visual)
+			visual.configure(_combat_players[peer_id].team, _combat_players[peer_id].role)
 	player_joined.emit(peer_id)
-
-
-func _add_remote_visual(body: PlayerMovement, team: int) -> void:
-	var visual := MeshInstance3D.new()
-	visual.name = "RemoteVisual"
-	var capsule := CapsuleMesh.new()
-	capsule.height = PlayerMovement.STANDING_HEIGHT
-	capsule.radius = PlayerMovement.BODY_RADIUS
-	var material := StandardMaterial3D.new()
-	material.albedo_color = CombatMatch.TEAM_COLORS[team]
-	capsule.material = material
-	visual.mesh = capsule
-	visual.position.y = capsule.height * 0.5
-	body.add_child(visual)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -513,8 +502,6 @@ func _receive_combat_snapshot(
 		if player == null:
 			continue
 		var body := _bodies[peer_id]
-		var was_alive := player.is_alive()
-		var first_snapshot := player.life_start == 0
 		var respawned := player.life_start > 0 and player.life_start != packet[offset + 9]
 		var previous_shots := player.shots
 		var previous_team := player.team
@@ -539,10 +526,10 @@ func _receive_combat_snapshot(
 			player.reserve[slot] = ammo >> MAGAZINE_BITS
 		player.team = _players[peer_id].spawn_index % 2
 		_players[peer_id].motion.observe_life(body, tick, player.life_start, player.is_alive())
-		if first_snapshot or was_alive != player.is_alive() or player.team != previous_team:
-			var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
+		if _show_client:
+			var visual := body.get_node_or_null("RemoteVisual") as FactionCharacter
 			if visual != null:
-				visual.mesh.material.albedo_color = CombatMatch.TEAM_COLORS[player.team]
+				visual.configure(player.team, player.role)
 		var view := body.get_node_or_null("LocalPlayer") as LocalPlayer
 		if view != null:
 			view.specialist_weapon = player.class_config().specialist_weapon
@@ -554,7 +541,7 @@ func _receive_combat_snapshot(
 	if _show_client:
 		var local := get_combat(multiplayer.get_unique_id())
 		for peer_id: int in _players:
-			var visual := _bodies[peer_id].get_node_or_null("RemoteVisual") as MeshInstance3D
+			var visual := _bodies[peer_id].get_node_or_null("RemoteVisual") as FactionCharacter
 			var player := _combat_players[peer_id]
 			if visual != null:
 				visual.visible = player.is_alive() or (local != null and local.team == player.team)
@@ -629,13 +616,11 @@ func _process(delta: float) -> void:
 		var slot := _players[peer_id]
 		var body := slot.body
 		slot.motion.interpolate(body, _render_tick)
-		var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
-		if visual != null:
-			var height := PlayerMovement.CROUCH_HEIGHT if body.crouching else PlayerMovement.STANDING_HEIGHT
-			if not slot.motion.alive:
-				height = 0.24
-			visual.scale.y = height / PlayerMovement.STANDING_HEIGHT
-			visual.position.y = PlayerMovement.STANDING_HEIGHT * visual.scale.y * 0.5
+		if _show_client:
+			var visual := body.get_node_or_null("RemoteVisual") as FactionCharacter
+			if visual != null:
+				var speed := Vector2(body.velocity.x, body.velocity.z).length()
+				visual.update_pose(body.crouching, slot.motion.alive, speed, delta)
 
 
 func get_station_state() -> int:
@@ -691,7 +676,7 @@ func _update_class_visuals(packs: PackedFloat32Array) -> void:
 			var offset := index * 4
 			visual.position = Vector3(packs[offset], packs[offset + 1], packs[offset + 2])
 			var pack_material := visual.mesh.material as StandardMaterial3D
-			pack_material.albedo_color = CombatMatch.TEAM_COLORS[int(packs[offset + 3])]
+			pack_material.albedo_color = CombatMatch.FACTIONS[int(packs[offset + 3])].marker_color
 
 
 func disconnect_client() -> void:

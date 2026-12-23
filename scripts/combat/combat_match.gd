@@ -3,8 +3,10 @@ class_name CombatMatch
 
 const WORLD_LAYER: int = 1
 const PLAYER_LAYER: int = 2
-const TEAM_NAMES: Array[String] = ["Tide", "Ember"]
-const TEAM_COLORS: Array[Color] = [Color(0.23, 0.68, 0.74), Color(0.92, 0.44, 0.23)]
+const FACTIONS: Array[FactionDefinition] = [
+	preload("res://resources/factions/breakwater.tres"),
+	preload("res://resources/factions/ironbank.tres"),
+]
 
 class HitboxFrame:
 	var tick: int = 0

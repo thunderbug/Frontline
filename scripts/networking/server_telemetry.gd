@@ -64,7 +64,7 @@ func round_changed(
 		for player: CombatPlayer in players.values():
 			team_counts[player.team] += 1
 			role_counts[player.team][player.role] += 1
-		event["winner"] = CombatMatch.TEAM_NAMES[round_state.winner]
+		event["winner"] = CombatMatch.FACTIONS[round_state.winner].display_name
 		event["reason"] = "relay_destroyed" if round_state.winner == 0 else "deadline"
 		event["active_seconds"] = float(tick - _round_started) / Engine.physics_ticks_per_second
 		event["team_counts"] = team_counts

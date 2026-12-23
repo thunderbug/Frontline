@@ -33,8 +33,10 @@ func _ready() -> void:
 	if show_geometry:
 		_add_marker(ObjectiveRound.BUILD_POINT, "BRIDGE CONTROL", GOLD)
 		_target_light = _add_marker(ObjectiveRound.ARM_POINT, "RELAY CORE", GOLD)
-		_add_label(Vector3(0, 3.2, 23.65), "TIDE  /  ATTACK", CombatMatch.TEAM_COLORS[0])
-		_add_label(Vector3(0, 3.2, -23.65), "EMBER  /  DEFEND", CombatMatch.TEAM_COLORS[1])
+		var attackers := CombatMatch.FACTIONS[0]
+		var defenders := CombatMatch.FACTIONS[1]
+		_add_label(Vector3(0, 3.2, 23.65), "%s  /  ATTACK" % attackers.display_name.to_upper(), attackers.marker_color)
+		_add_label(Vector3(0, 3.2, -23.65), "%s  /  DEFEND" % defenders.display_name.to_upper(), defenders.marker_color)
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-58, -35, 0)
 		sun.light_energy = 0.95

@@ -27,13 +27,13 @@ These are workspace measurements. The two test runs overlapped for part of their
 
 ## Human sessions
 
-Follow the [Siltworks playtest guide](siltworks.md) and add `--telemetry` to the server command. Run at least one pair of rounds with six players and another with twelve when enough players are available. Swap players between Tide and Ember between rounds. Keep the same settings throughout each pair.
+Follow the [Siltworks playtest guide](siltworks.md) and add `--telemetry` to the server command. Run at least one pair of rounds with six players and another with twelve when enough players are available. Swap players between Breakwater and Ironbank between rounds. Keep the same settings throughout each pair.
 
 Capture the commit, player count, rule values, round winners, bridge and relay timings, and what stopped each failed attack. Record the route and class each player used, spawn pressure, confusing callouts, visible movement corrections, weapon feel and useful class actions. For bugs, capture the round time and steps to reproduce alongside the server log.
 
 ## Compare results
 
-Server output with the `FRONTLINE_TELEMETRY` prefix contains JSON records. Objective records include state transitions and, on round end, the winner, elapsed active seconds, team population, class counts and kills. Team arrays are ordered Tide then Ember. Class counts are ordered Soldier, Medic and Engineer and describe the roster at the end of the round.
+Server output with the `FRONTLINE_TELEMETRY` prefix contains JSON records. Objective records include state transitions and, on round end, the winner, elapsed active seconds, team population, class counts and kills. Team arrays are ordered Breakwater then Ironbank. Class counts are ordered Soldier, Medic, Engineer, Support and Scout and describe the roster at the end of the round.
 
 Each five-second server window includes observed tick rate, average and maximum session callback times, ticks where that callback exceeded the physics budget, ENet send and receive bytes per second, and the player count at the end of the window. Session callback time covers game rules and snapshot preparation. It excludes physics engine work and ENet polling outside the callback. ENet byte counts exclude IP headers. Compare measurements on the same host and note whether clients were also running on it.
 

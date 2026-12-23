@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Introduced the 1944 Siltworks setting, two original WWII faction rosters and their first in-match character models.
+
 - Added dedicated headless ENet networking with authoritative movement, client join/leave handling and loopback integration tests.
 - Added server-authoritative rifle and SMG combat, reloads, damage, deaths, scores and respawn waves.
 - Added Soldier, Medic and Engineer Resources and authoritative class abilities.
