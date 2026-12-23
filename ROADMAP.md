@@ -4,9 +4,9 @@
 - [x] Phase 1 — Movement prototype, approved
 - [x] Phase 2 — Multiplayer foundation, approved
 - [x] Phase 3 — Combat foundation, approved
-- [ ] Phase 4 — Classes and teamwork, awaiting owner review
-- [ ] Phase 5 — First objective map
-- [ ] Phase 6 — Playtesting and balance
-- [ ] Phase 7 — Art, animation and audio
+- [x] Phase 4 — Classes and teamwork, approved
+- [x] Phase 5 — First objective map, verified
+- [x] Phase 6 — Playtesting and balance, verified technically
+- [ ] Phase 7 — Art, animation and audio, owner review
 - [ ] Phase 8 — Release preparation
 - [ ] Phase 9 — Expansion

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="FrontlinePalette" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/frontline_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tide_primary = Color(0.08, 0.38, 0.58, 1)
+tide_accent = Color(0.28, 0.82, 0.92, 1)
+ember_primary = Color(0.62, 0.16, 0.08, 1)
+ember_accent = Color(1, 0.58, 0.18, 1)
+objective_color = Color(0.94, 0.84, 0.28, 1)
