@@ -25,6 +25,7 @@ func _ready() -> void:
 		_add_block(Vector3(side * 7.7, 1.1, side * 7), Vector3(5, 2.2, 1.4), STEEL)
 		_add_block(Vector3(-side * 8, 1.1, side * 13), Vector3(1.2, 2.2, 5), STEEL)
 		_add_block(Vector3(side * 4.8, 1.3, side * 17), Vector3(4.6, 2.6, 1.1), STONE)
+		_add_block(Vector3(0, 1.45, side * 19.2), Vector3(16, 2.9, 0.65), STONE)
 		_add_block(Vector3(-side * 10.8, 0.65, side * 18), Vector3(3, 1.3, 1.6), STEEL)
 	_add_block(Vector3(0, -3.4, 0), Vector3(34, 1, 8), FILL)
 	_bridge = _add_block(Vector3(0, -0.23, 0), Vector3(3.5, 0.46, 8.3), GOLD)
@@ -81,11 +82,11 @@ func _add_marker(at: Vector3, title: String, color: Color) -> MeshInstance3D:
 	block.material_override = material
 	block.position = at
 	add_child(block)
-	_add_label(at + Vector3.UP * 0.92, title, color)
+	_add_label(at + Vector3.UP * 0.92, title, color).reparent(block)
 	return block
 
 
-func _add_label(at: Vector3, title: String, color: Color) -> void:
+func _add_label(at: Vector3, title: String, color: Color) -> Label3D:
 	var label := Label3D.new()
 	label.text = title
 	label.modulate = color
@@ -94,3 +95,4 @@ func _add_label(at: Vector3, title: String, color: Color) -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = at
 	add_child(label)
+	return label

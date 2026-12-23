@@ -8,7 +8,7 @@ const ATTACKERS: int = 0
 const DEFENDERS: int = 1
 const BUILD_POINT := Vector3(0, 0.75, 4.55)
 const ARM_POINT := Vector3(0, 0.85, -13.1)
-const WIDTH: int = 7
+const WIDTH: int = 8
 
 var rules: ObjectiveRules = preload("res://resources/match/siltworks.tres")
 var phase: int = Phase.WAITING
@@ -19,6 +19,7 @@ var progress: int = 0
 var winner: int = -1
 var number: int = 1
 var _last_work: int = -1
+var _replicated_work: int = 0
 
 
 func advance(tick: int, both_teams: bool) -> bool:
@@ -89,6 +90,8 @@ func work_point() -> Vector3:
 
 
 func needed_work() -> int:
+	if _replicated_work > 0:
+		return _replicated_work
 	match objective:
 		Objective.BRIDGE: return _ticks(rules.build_seconds)
 		Objective.TARGET: return _ticks(rules.arm_seconds)
@@ -96,7 +99,7 @@ func needed_work() -> int:
 
 
 func packet() -> PackedInt32Array:
-	return PackedInt32Array([phase, objective, deadline, fuse_end, progress, winner, number])
+	return PackedInt32Array([phase, objective, deadline, fuse_end, progress, winner, number, needed_work()])
 
 
 func apply_packet(values: PackedInt32Array) -> void:
@@ -107,6 +110,7 @@ func apply_packet(values: PackedInt32Array) -> void:
 	progress = values[4]
 	winner = values[5]
 	number = values[6]
+	_replicated_work = values[7]
 
 
 func _start_warmup(tick: int) -> void:
