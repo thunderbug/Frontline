@@ -1,6 +1,8 @@
 ; Engine configuration file.
 ; Godot 4.8
 
+config_version=5
+
 [display]
 
 window/size/viewport_width=1280
@@ -53,4 +55,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 [application]
 
 config/name="Frontline"
-run/main_scene="res://scenes/testing/empty.tscn"
+run/main_scene="res://scenes/testing/movement_course.tscn"

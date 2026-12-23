@@ -1,10 +1,10 @@
-# Unnamed Objective Shooter
+# Frontline
 
 An original, class-based, team objective FPS built with Godot 4.
 
-## Phase 0 status
+## Phase 1 status
 
-The project foundation is being established. Godot 4.8 is the selected engine version, based on the official Godot stable archive checked on 23 December 2026. Godot is not currently installed in this environment, so local engine execution is blocked until it is installed.
+The first-person movement prototype and original greybox test course are implemented. Godot 4.8 is the selected engine version, based on the official Godot stable archive checked on 23 December 2026. Godot is not currently installed in this environment, so local engine execution is blocked until it is installed.
 
 ## Run
 

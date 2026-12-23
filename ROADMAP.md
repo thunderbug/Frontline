@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Phase 0 — Project setup, awaiting owner approval
-- [ ] Phase 1 — Movement prototype
+- [x] Phase 0 — Project setup, approved
+- [ ] Phase 1 — Movement prototype, awaiting owner review
 - [ ] Phase 2 — Multiplayer foundation
 - [ ] Phase 3 — Combat foundation
 - [ ] Phase 4 — Classes and teamwork
