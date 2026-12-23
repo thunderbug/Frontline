@@ -1,6 +1,7 @@
 .godot/
 *.tmp
 *.log
+*.uid
 export/
 exports/
 .godot-runtime/
