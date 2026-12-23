@@ -7,6 +7,7 @@
 - Added Soldier, Medic and Engineer Resources and authoritative class abilities.
 - Added Siltworks objective map, round flow, load telemetry and balance test tooling.
 - Added the initial Frontline faction palette and HUD presentation pass.
+- Added client prediction, reconciliation, remote interpolation and release server scripts.
 - Added the Phase 1 first-person movement prototype and greybox test course.
 - Renamed the project to Frontline.
 - Created the Phase 0 Godot project foundation.
