@@ -24,12 +24,13 @@ Run the headless server and connect two clients using the Phase 2 commands. Sele
 |---|---|---|
 | Godot 4.8 import and class registration | PASS | Class scripts and Resources imported successfully. |
 | Server authority review | PASS | Abilities validate team, range, line of sight, life state and cooldown. |
-| Medic and Engineer live interactions | OWNER REVIEW | Requires interactive two-team playtest. |
+| Medic and Engineer headless interactions | PASS | Three-client loopback test covered role selection, packs, revive, construction, repair, arming and defusal. |
+| Graphical class feel | OWNER REVIEW | Requires interactive two-team playtest. |
 | 12-player class balance | NOT TESTED | Balance is deferred to Phase 6. |
 
 ## Known problems
 
-Class interactions have not received a dedicated automated live-session test yet. The Engineer station is a prototype interaction point for the later objective map. Prediction and interpolation remain deferred from networking.
+The Engineer station is a prototype interaction point for the later objective map. It resets after its fuse timer and does not yet damage players or decide a round. Prediction and interpolation remain deferred from networking.
 
 ## What was not tested
 
@@ -38,6 +39,7 @@ Interactive class feel, revive timing under network impairment and class balance
 ## Git commits
 
 - `a8babe8 feat: add authoritative soldier medic and engineer classes`
+- `9ed0226 test: verify class abilities over loopback UDP`
 
 ## Models and tools used
 
