@@ -1,6 +1,6 @@
 # Frontline
 
-An original, class-based, team objective FPS built with Godot 4.
+An original, class-based WWII objective FPS built with Godot 4. In the first operation, Breakwater Section and Ironbank Detachment fight over Siltworks, a fictional Western European waterfront in 1944. [Siltworks playtest guide](docs/testing/siltworks.md)
 
 ## Run
 

@@ -11,6 +11,7 @@ export XDG_CACHE_HOME="$runtime/cache"
 
 "$godot_command" --headless --path "$project_root" --import
 "$godot_command" --headless --path "$project_root" --script res://tests/integration/menu_check.gd
+"$godot_command" --headless --path "$project_root" --script res://tests/integration/factions_check.gd
 "$godot_command" --headless --path "$project_root" --script res://tests/integration/movement_check.gd
 "$godot_command" --headless --path "$project_root" --script res://tests/integration/prediction_check.gd
 "$godot_command" --headless --path "$project_root" --script res://tests/integration/classes_check.gd
