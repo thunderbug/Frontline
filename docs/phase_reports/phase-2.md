@@ -34,11 +34,11 @@ Run the integration test with `GODOT_COMMAND="$PWD/tools/godot/Godot_v4.8-stable
 
 ## Known problems
 
-Clients currently snap to authoritative snapshots. The 12-client test checks connection handling, not active movement performance. Godot also reports a missing `libfontconfig.so.1` warning in this environment.
+Prediction and interpolation are now implemented in `905a49c`. The 12-client test checks connection handling, not active movement performance. Godot also reports a missing `libfontconfig.so.1` warning in this environment.
 
 ## What was not tested
 
-Latency, packet loss, jitter, prediction correction, interpolation and active 12-player performance remain untested.
+Moving-target hit rates and subjective smoothness remain owner review items. Independent impairment review covered 100 ms RTT and 1% packet loss.
 
 ## Important decisions
 
@@ -48,6 +48,7 @@ The server advances movement authoritatively and clients send input requests. He
 
 - `23f96d9 feat: run authoritative movement on a dedicated headless server`
 - `cc7bf58 fix: defer roster announcements until peer setup`
+- `905a49c feat: predict and reconcile local movement and interpolate remote poses`
 
 ## Models and tools used
 
@@ -57,7 +58,7 @@ The server advances movement authoritatively and clients send input requests. He
 
 ## Proposed next step
 
-Implement client prediction, server reconciliation and remote interpolation, then test with simulated 100 ms latency and packet loss.
+Review prediction feel and moving-target hits before release preparation.
 
 ## Owner approval
 

@@ -1,0 +1,31 @@
+# Frontline dedicated server
+
+Frontline's server is headless and authoritative. It owns movement, combat, classes, objectives, match timers and round outcomes.
+
+## Start a server
+
+From the project directory:
+
+```sh
+tools/run_server.sh --bind=0.0.0.0 --port=24580
+```
+
+The default bind address is `127.0.0.1`. Open UDP port `24580` on the host firewall when accepting remote clients.
+
+## Connect a client
+
+```sh
+FRONTLINE_HOST=127.0.0.1 tools/run_client.sh --port=24580
+```
+
+Clients and server must use matching builds because movement snapshot fields are versioned together.
+
+## Verification
+
+Run the release smoke suite with:
+
+```sh
+tests/integration/release_smoke.sh
+```
+
+Use `GODOT_COMMAND` to select another Godot 4.8 executable. The suite does not replace a graphical playtest or a real-network deployment test.

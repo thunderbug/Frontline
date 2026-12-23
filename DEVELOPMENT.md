@@ -13,6 +13,7 @@ Phase 7 — Art, animation and audio.
 - Implemented the original Siltworks bridge-and-relay objective map and round flow.
 - Added server telemetry and 6/12-client load checks for balance work.
 - Added the initial procedural faction palette and HUD presentation pass.
+- Added client prediction, server reconciliation and remote-player interpolation.
 - Renamed the project to Frontline after Phase 0 approval.
 - Created the Godot project skeleton.
 - Selected and documented Godot 4.8.
@@ -21,8 +22,8 @@ Phase 7 — Art, animation and audio.
 
 ## Verification
 
-Godot 4.8 was installed locally. Movement, networking, combat, class and objective regressions passed. Six- and twelve-client load runs passed with no frame over 16.7 ms in the measured server windows. Audio generation was blocked by the Sound tool's clip-settings validation, so no generated audio was added. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
+Godot 4.8 was installed locally. Movement, networking, combat, class, objective and prediction regressions passed. Independent impairment review passed at 100 ms RTT with 1% packet loss. Audio generation was blocked by the Sound tool's clip-settings validation, so no generated audio was added. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
 
 ## Next action
 
-Review the visual palette and the remaining audio decision before Phase 7 approval.
+Review prediction feel and the visual palette, then proceed to release preparation.
