@@ -22,6 +22,10 @@ FRONTLINE_HOST=127.0.0.1 tools/run_client.sh --port=24580
 
 Clients and server must use matching builds because movement snapshot fields are versioned together.
 
+The default desktop menu provides the same direct connection flow with address and port fields. See the [release guide](RELEASE.md) for building and running the dedicated server executable.
+
+If clients time out, check the bind address on the server, the destination address on the client and the host's UDP port rule. Loopback accepts connections from the server machine. To serve other machines, use the machine's LAN address as the bind address or bind all IPv4 interfaces with `--bind=0.0.0.0`.
+
 ## Verification
 
 Run the release smoke suite with:

@@ -8,6 +8,7 @@ signal network_input(
 )
 
 const EYE_RECOVERY_SPEED: float = 5.0
+const Settings := preload("res://scripts/ui/client_settings.gd")
 const CAMERA_RADIUS: float = 0.14
 const LOOK_LIMIT: float = deg_to_rad(89.0)
 
@@ -53,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var sensitivity := deg_to_rad(body.tuning.mouse_sensitivity)
+		var sensitivity := deg_to_rad(body.tuning.mouse_sensitivity * Settings.sensitivity)
 		_yaw = wrapf(_yaw - event.screen_relative.x * sensitivity, -PI, PI)
 		# Keep mouse pitch responsive between physics ticks. Simulation uses yaw only.
 		_pitch = clampf(_pitch - event.screen_relative.y * sensitivity, -LOOK_LIMIT, LOOK_LIMIT)

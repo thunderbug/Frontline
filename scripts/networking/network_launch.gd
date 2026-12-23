@@ -66,6 +66,10 @@ func _launch() -> void:
 			return
 		result = session.start_server(address, port, rules, telemetry)
 	else:
+		if DisplayServer.get_name() != "headless":
+			var settings := preload("res://scripts/ui/client_settings.gd").new()
+			settings.load_from()
+			settings.apply()
 		result = session.start_client(address, port, DisplayServer.get_name() != "headless")
 	if result != OK:
 		_fail("Could not start Frontline network session (%s)" % error_string(result))

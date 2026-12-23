@@ -1,0 +1,100 @@
+extends RefCounted
+
+const PATH := "user://client.cfg"
+const DEFAULT_HOST := "127.0.0.1"
+const DEFAULT_PORT := 24580
+const ACTIONS := {
+	&"move_forward": "Move forward",
+	&"move_back": "Move back",
+	&"move_left": "Move left",
+	&"move_right": "Move right",
+	&"jump": "Jump",
+	&"sprint": "Sprint",
+	&"crouch": "Crouch",
+	&"lean_left": "Lean left",
+	&"lean_right": "Lean right",
+	&"fire": "Fire",
+	&"reload": "Reload",
+	&"weapon_rifle": "Select rifle",
+	&"weapon_smg": "Select SMG",
+	&"class_soldier": "Select Soldier",
+	&"class_medic": "Select Medic",
+	&"class_engineer": "Select Engineer",
+	&"class_ability": "Class ability",
+	&"class_revive": "Revive",
+	&"team_tide": "Join Tide",
+	&"team_ember": "Join Ember",
+}
+
+static var sensitivity: float = 1.0
+var volume: float = 1.0
+var fullscreen: bool = false
+var host: String = DEFAULT_HOST
+var port: int = DEFAULT_PORT
+var bindings: Dictionary[StringName, InputEvent] = {}
+
+
+func load_from(path: String = PATH) -> void:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return
+	var saved_sensitivity: Variant = config.get_value("controls", "sensitivity", 1.0)
+	if _is_number(saved_sensitivity):
+		sensitivity = clampf(float(saved_sensitivity), 0.1, 4.0)
+	var saved_volume: Variant = config.get_value("audio", "volume", 1.0)
+	if _is_number(saved_volume):
+		volume = clampf(float(saved_volume), 0.0, 1.0)
+	fullscreen = config.get_value("video", "fullscreen", false) == true
+	var saved_host: Variant = config.get_value("connection", "host", DEFAULT_HOST)
+	if saved_host is String and not saved_host.strip_edges().is_empty():
+		host = saved_host.strip_edges().left(253)
+	var saved_port: Variant = config.get_value("connection", "port", DEFAULT_PORT)
+	if saved_port is int and saved_port >= 1 and saved_port <= 65535:
+		port = saved_port
+	for action: StringName in ACTIONS:
+		if not InputMap.has_action(action):
+			continue
+		var key: Variant = config.get_value("bindings", String(action), 0)
+		if key is int and key != 0 and key not in [KEY_ESCAPE, KEY_F10]:
+			var event := InputEventKey.new()
+			event.physical_keycode = key
+			bindings[action] = event
+
+
+func save_to(path: String = PATH) -> Error:
+	var config := ConfigFile.new()
+	config.set_value("controls", "sensitivity", sensitivity)
+	config.set_value("audio", "volume", volume)
+	config.set_value("video", "fullscreen", fullscreen)
+	config.set_value("connection", "host", host)
+	config.set_value("connection", "port", port)
+	for action: StringName in bindings:
+		var event := bindings[action] as InputEventKey
+		config.set_value("bindings", String(action), event.physical_keycode)
+	return config.save(path)
+
+
+func apply() -> void:
+	for action: StringName in ACTIONS:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+			InputMap.action_erase_events(action)
+			InputMap.action_add_event(action, binding_for(action))
+	AudioServer.set_bus_mute(0, is_zero_approx(volume))
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		)
+
+
+func binding_for(action: StringName) -> InputEvent:
+	if bindings.has(action):
+		return bindings[action]
+	var setting: Dictionary = ProjectSettings.get_setting("input/" + String(action))
+	var events: Array = setting["events"]
+	return events[0] as InputEvent
+
+
+func _is_number(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(float(value))

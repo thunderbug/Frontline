@@ -99,4 +99,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 [application]
 
 config/name="Frontline"
-run/main_scene="res://scenes/testing/movement_course.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
