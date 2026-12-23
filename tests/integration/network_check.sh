@@ -4,6 +4,7 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 godot_command="${GODOT_COMMAND:-godot}"
 port="${FRONTLINE_TEST_PORT:-24581}"
+client_script="${FRONTLINE_TEST_CLIENT:-network_check_client}"
 logs="$(mktemp -d)"
 export XDG_CONFIG_HOME="$logs/config"
 export XDG_DATA_HOME="$logs/data"
@@ -39,10 +40,10 @@ if ! grep -Fq "Frontline server listening" "$logs/server.log"; then
   exit 1
 fi
 
-"$godot_command" --headless --path "$project_root" --script res://tests/integration/network_check_client.gd \
+"$godot_command" --headless --path "$project_root" --script "res://tests/integration/$client_script.gd" \
   -- "$port" leave-first >"$logs/first.log" 2>&1 &
 first_pid="$!"
-"$godot_command" --headless --path "$project_root" --script res://tests/integration/network_check_client.gd \
+"$godot_command" --headless --path "$project_root" --script "res://tests/integration/$client_script.gd" \
   -- "$port" stay >"$logs/second.log" 2>&1 &
 second_pid="$!"
 

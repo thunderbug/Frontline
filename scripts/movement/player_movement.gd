@@ -4,6 +4,8 @@ class_name PlayerMovement
 const BODY_RADIUS: float = 0.34
 const STANDING_HEIGHT: float = 1.82
 const CROUCH_HEIGHT: float = 1.12
+const STANDING_EYE: float = 1.60
+const CROUCH_EYE: float = 0.93
 
 @export var tuning: MovementConfig = preload("res://resources/movement/default_movement.tres")
 

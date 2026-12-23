@@ -2,19 +2,19 @@ extends Node3D
 class_name LocalPlayer
 
 signal network_input(
-	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool
+	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool,
+	pitch: float, fire: bool, reload: bool, weapon: int
 )
 
-const STANDING_EYE: float = 1.60
-const CROUCH_EYE: float = 0.93
 const EYE_RECOVERY_SPEED: float = 5.0
 const CAMERA_RADIUS: float = 0.14
 const LOOK_LIMIT: float = deg_to_rad(89.0)
 
 var _yaw: float = 0.0
 var _pitch: float = 0.0
-var _eye_height: float = STANDING_EYE
+var _eye_height: float = PlayerMovement.STANDING_EYE
 var _lean_offset: float = 0.0
+var _recoil_kick: float = 0.0
 var _camera_query := PhysicsShapeQueryParameters3D.new()
 var network_controlled: bool = false
 @onready var body: PlayerMovement = get_parent() as PlayerMovement
@@ -31,6 +31,21 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func reset_spawn_view(yaw: float) -> void:
+	_yaw = yaw
+	_pitch = 0.0
+	_recoil_kick = 0.0
+	_lean_offset = 0.0
+
+
+func add_recoil_kick(degrees: float) -> void:
+	_recoil_kick = minf(_recoil_kick + deg_to_rad(degrees), deg_to_rad(5.0))
+
+
+func is_leaning() -> bool:
+	return absf(_lean_offset) > 0.02
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -41,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_yaw = wrapf(_yaw - event.screen_relative.x * sensitivity, -PI, PI)
 		# Keep mouse pitch responsive between physics ticks. Simulation uses yaw only.
 		_pitch = clampf(_pitch - event.screen_relative.y * sensitivity, -LOOK_LIMIT, LOOK_LIMIT)
-		camera.rotation.x = _pitch
+		camera.rotation.x = _pitch + _recoil_kick
 
 
 func _physics_process(delta: float) -> void:
@@ -55,7 +70,16 @@ func _physics_process(delta: float) -> void:
 	var sprint := captured and Input.is_action_pressed(&"sprint")
 	var crouch := captured and Input.is_action_pressed(&"crouch")
 	if network_controlled:
-		network_input.emit(axis, _yaw, jump, sprint, crouch)
+		var weapon := -1
+		if captured and Input.is_action_just_pressed(&"weapon_rifle"):
+			weapon = 0
+		elif captured and Input.is_action_just_pressed(&"weapon_smg"):
+			weapon = 1
+		network_input.emit(
+			axis, _yaw, jump, sprint, crouch, _pitch,
+			captured and Input.is_action_pressed(&"fire") and is_zero_approx(lean) and not is_leaning(),
+			captured and Input.is_action_just_pressed(&"reload"), weapon
+		)
 		rotation.y = angle_difference(body.rotation.y, _yaw)
 	else:
 		body.simulate(axis, _yaw, jump, sprint, crouch, delta)
@@ -64,9 +88,11 @@ func _physics_process(delta: float) -> void:
 
 func update_view(lean: float, delta: float) -> void:
 	# Lower immediately so entry into a crouch-height space cannot clip the camera.
-	_eye_height = CROUCH_EYE if body.crouching else move_toward(
-		_eye_height, STANDING_EYE, EYE_RECOVERY_SPEED * delta
+	_eye_height = PlayerMovement.CROUCH_EYE if body.crouching else move_toward(
+		_eye_height, PlayerMovement.STANDING_EYE, EYE_RECOVERY_SPEED * delta
 	)
+	_recoil_kick = move_toward(_recoil_kick, 0.0, deg_to_rad(3.0) * delta)
+	camera.rotation.x = _pitch + _recoil_kick
 	var target := lean * body.tuning.lean_distance
 	_lean_offset = move_toward(_lean_offset, target, body.tuning.lean_speed * delta)
 	_lean_offset *= _lean_clearance(_lean_offset)
