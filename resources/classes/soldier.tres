@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 display_name = "Soldier"
-can_use_rifle = true
+specialist_weapon = 3

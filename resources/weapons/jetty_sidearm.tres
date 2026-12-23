@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Jetty Sidearm"
+damage = 21
+capacity = 12
+starting_reserve = 36
+shot_interval = 0.29
+reload_seconds = 1.15
+reach = 26.0
+spread_degrees = 1.2
+recoil_degrees = 0.65
+

@@ -7,7 +7,7 @@ const COUNT: int = Role.SCOUT + 1
 
 @export var display_name: String
 @export var primary_weapon: int
-@export var can_use_rifle: bool
+@export var specialist_weapon: WeaponDefinition.Slot = WeaponDefinition.Slot.COUNT
 @export_range(1, 200) var max_health: int = 100
 @export_range(0, 5) var health_packs: int = 0
 @export_range(1, 100) var pack_healing: int = 35
@@ -24,4 +24,9 @@ const COUNT: int = Role.SCOUT + 1
 
 
 func allows_weapon(index: int) -> bool:
-	return index == 1 or (index == 0 and can_use_rifle)
+	if index < 0 or index >= WeaponDefinition.Slot.COUNT:
+		return false
+	return (
+		index == primary_weapon or index == specialist_weapon
+		or index in [WeaponDefinition.Slot.RELAY, WeaponDefinition.Slot.SIDEARM, WeaponDefinition.Slot.PULSE]
+	)

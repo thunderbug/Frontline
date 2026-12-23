@@ -18,7 +18,9 @@ const DEFAULT_PORT: int = 24580
 const SNAPSHOT_INTERVAL: int = 3
 const INTERPOLATION_DELAY: int = SNAPSHOT_INTERVAL + 1
 const SNAPSHOT_WIDTH: int = 12
-const COMBAT_WIDTH: int = 20
+const COMBAT_FIELDS: int = 16
+const COMBAT_WIDTH: int = COMBAT_FIELDS + WeaponDefinition.Slot.COUNT
+const MAGAZINE_BITS: int = 8
 const ENET_CHANNELS: int = 3
 const INPUT_REDUNDANCY: int = 6
 const MAX_PENDING_INPUTS: int = 12
@@ -459,12 +461,13 @@ func _send_combat_snapshot() -> void:
 		var player := _combat_players[peer_id]
 		packet.append_array(PackedInt32Array([
 			peer_id, player.health, player.active_weapon,
-			player.magazines[0], player.magazines[1], player.reserve[0], player.reserve[1],
 			player.reload_end, player.respawn_tick, player.kills, player.deaths,
 			player.shots, player.hits, player.life_start,
 			player.role, player.requested_role, player.packs_used, int(player.revived_life),
 			_players[peer_id].spawn_index, player.ammo_charges_used,
 		]))
+		for slot in WeaponDefinition.Slot.COUNT:
+			packet.append(player.magazines[slot] | (player.reserve[slot] << MAGAZINE_BITS))
 	var station := PackedInt32Array([_abilities.station, _abilities.work_ticks, _abilities.fuse_end])
 	var packs := PackedFloat32Array()
 	for pack: ClassAbilities.HealthPack in _abilities.packs:
@@ -512,28 +515,28 @@ func _receive_combat_snapshot(
 		var body := _bodies[peer_id]
 		var was_alive := player.is_alive()
 		var first_snapshot := player.life_start == 0
-		var respawned := player.life_start > 0 and player.life_start != packet[offset + 13]
+		var respawned := player.life_start > 0 and player.life_start != packet[offset + 9]
 		var previous_shots := player.shots
 		var previous_team := player.team
 		player.health = packet[offset + 1]
 		player.active_weapon = packet[offset + 2]
-		player.magazines[0] = packet[offset + 3]
-		player.magazines[1] = packet[offset + 4]
-		player.reserve[0] = packet[offset + 5]
-		player.reserve[1] = packet[offset + 6]
-		player.reload_end = packet[offset + 7]
-		player.respawn_tick = packet[offset + 8]
-		player.kills = packet[offset + 9]
-		player.deaths = packet[offset + 10]
-		player.shots = packet[offset + 11]
-		player.hits = packet[offset + 12]
-		player.life_start = packet[offset + 13]
-		player.role = packet[offset + 14]
-		player.requested_role = packet[offset + 15]
-		player.packs_used = packet[offset + 16]
-		player.revived_life = bool(packet[offset + 17])
-		_players[peer_id].spawn_index = packet[offset + 18]
-		player.ammo_charges_used = packet[offset + 19]
+		player.reload_end = packet[offset + 3]
+		player.respawn_tick = packet[offset + 4]
+		player.kills = packet[offset + 5]
+		player.deaths = packet[offset + 6]
+		player.shots = packet[offset + 7]
+		player.hits = packet[offset + 8]
+		player.life_start = packet[offset + 9]
+		player.role = packet[offset + 10]
+		player.requested_role = packet[offset + 11]
+		player.packs_used = packet[offset + 12]
+		player.revived_life = bool(packet[offset + 13])
+		_players[peer_id].spawn_index = packet[offset + 14]
+		player.ammo_charges_used = packet[offset + 15]
+		for slot in WeaponDefinition.Slot.COUNT:
+			var ammo := packet[offset + COMBAT_FIELDS + slot]
+			player.magazines[slot] = ammo & ((1 << MAGAZINE_BITS) - 1)
+			player.reserve[slot] = ammo >> MAGAZINE_BITS
 		player.team = _players[peer_id].spawn_index % 2
 		_players[peer_id].motion.observe_life(body, tick, player.life_start, player.is_alive())
 		if first_snapshot or was_alive != player.is_alive() or player.team != previous_team:
@@ -542,6 +545,7 @@ func _receive_combat_snapshot(
 				visual.mesh.material.albedo_color = CombatMatch.TEAM_COLORS[player.team]
 		var view := body.get_node_or_null("LocalPlayer") as LocalPlayer
 		if view != null:
+			view.specialist_weapon = player.class_config().specialist_weapon
 			if (respawned or player.team != previous_team) and not player.revived_life:
 				view.reset_spawn_view(CombatMatch.spawn_yaw(_players[peer_id].spawn_index))
 			if player.shots > previous_shots:

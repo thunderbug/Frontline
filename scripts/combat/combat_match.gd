@@ -97,11 +97,45 @@ func resolve_shot(
 			if distance < nearest:
 				nearest = distance
 				target_id = candidate_id
+	if weapon.pulse_radius > 0.0:
+		var centre := origin + direction * maxf(0.0, nearest - 0.05)
+		_resolve_pulse(centre, weapon, body, player, players, tick)
+		return
 	if target_id == 0 or players[target_id].team == player.team:
 		return
-	var target := players[target_id]
 	player.hits += 1
-	target.health = maxi(0, target.health - weapon.damage)
+	_apply_damage(player, players[target_id], weapon.damage, tick)
+
+
+func _resolve_pulse(
+	centre: Vector3, weapon: WeaponDefinition, body: PlayerMovement, player: CombatPlayer,
+	players: Dictionary[int, CombatPlayer], tick: int
+) -> void:
+	# Pulse damage checks current targets and clear paths from the impact point.
+	var current := _history.back() as HitboxFrame
+	var world := body.get_world_3d().direct_space_state
+	var hit := false
+	for peer_id: int in current.bounds:
+		var target := players[peer_id]
+		if not target.is_alive() or target.team == player.team:
+			continue
+		var point := current.bounds[peer_id].get_center()
+		var distance := centre.distance_to(point)
+		if distance >= weapon.pulse_radius:
+			continue
+		_query.from = centre
+		_query.to = point
+		if distance > 0.01 and not world.intersect_ray(_query).is_empty():
+			continue
+		var scale := 1.0 - 0.65 * distance / weapon.pulse_radius
+		_apply_damage(player, target, maxi(1, roundi(weapon.damage * scale)), tick)
+		hit = true
+	if hit:
+		player.hits += 1
+
+
+func _apply_damage(player: CombatPlayer, target: CombatPlayer, damage: int, tick: int) -> void:
+	target.health = maxi(0, target.health - damage)
 	if target.is_alive():
 		return
 	player.kills += 1

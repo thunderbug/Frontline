@@ -51,7 +51,7 @@ static func read(packet: PackedFloat64Array, offset: int) -> NetworkInput:
 		return null
 	if not is_finite(aim) or absf(aim) > PI * 0.5:
 		return null
-	if not is_finite(selection) or selection < -1 or selection > 1 or selection != floorf(selection):
+	if not is_finite(selection) or selection < -1 or selection >= WeaponDefinition.Slot.COUNT or selection != floorf(selection):
 		return null
 	if not is_finite(observed) or observed < 0 or observed > MAX_SEQUENCE or observed != floorf(observed):
 		return null

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Surveyor Rifle"
+damage = 47
+capacity = 7
+starting_reserve = 21
+shot_interval = 0.58
+reload_seconds = 2.15
+reach = 85.0
+spread_degrees = 0.18
+recoil_degrees = 1.5
+

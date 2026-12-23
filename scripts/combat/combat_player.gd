@@ -4,6 +4,11 @@ class_name CombatPlayer
 const WEAPONS: Array[WeaponDefinition] = [
 	preload("res://resources/weapons/ridge_rifle.tres"),
 	preload("res://resources/weapons/relay_smg.tres"),
+	preload("res://resources/weapons/jetty_sidearm.tres"),
+	preload("res://resources/weapons/breaker_support_gun.tres"),
+	preload("res://resources/weapons/spindle_carbine.tres"),
+	preload("res://resources/weapons/surveyor_rifle.tres"),
+	preload("res://resources/weapons/echo_pulse.tres"),
 ]
 const CLASSES: Array[ClassDefinition] = [
 	preload("res://resources/classes/soldier.tres"),
@@ -16,8 +21,8 @@ const CLASSES: Array[ClassDefinition] = [
 var team: int = 0
 var health: int = 0
 var active_weapon: int = 0
-var magazines := PackedInt32Array([0, 0])
-var reserve := PackedInt32Array([0, 0])
+var magazines := PackedInt32Array()
+var reserve := PackedInt32Array()
 var reload_end: int = 0
 var respawn_tick: int = 0
 var kills: int = 0
@@ -33,6 +38,11 @@ var packs_used: int = 0
 var ammo_charges_used: int = 0
 var next_ability_tick: int = 0
 var revived_life: bool = false
+
+
+func _init() -> void:
+	magazines.resize(WEAPONS.size())
+	reserve.resize(WEAPONS.size())
 
 
 func class_config() -> ClassDefinition:

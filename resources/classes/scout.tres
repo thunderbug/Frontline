@@ -6,6 +6,7 @@
 script = ExtResource("1")
 display_name = "Scout"
 primary_weapon = 1
+specialist_weapon = 5
 sighting_range = 32.0
 sighting_seconds = 4.0
 ability_cooldown = 8.0

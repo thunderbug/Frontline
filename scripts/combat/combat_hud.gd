@@ -54,6 +54,9 @@ func update_status(
 	elif view.is_leaning():
 		_status.text += "\nCentre your view to fire"
 	var config := player.class_config()
+	_status.text += "\n2 SMG / Z Sidearm / V Echo Pulse"
+	if config.specialist_weapon != WeaponDefinition.Slot.COUNT:
+		_status.text += " / X %s" % CombatPlayer.WEAPONS[config.specialist_weapon].display_name
 	_status.text += "\n%s  |  3 Support / 4 Scout / 5 Soldier / 6 Medic / 7 Engineer" % config.display_name
 	if player.requested_role != player.role:
 		_status.text += "\nNext wave: %s" % CombatPlayer.CLASSES[player.requested_role].display_name

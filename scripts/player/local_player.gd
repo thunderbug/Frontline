@@ -19,6 +19,7 @@ var _lean_offset: float = 0.0
 var _recoil_kick: float = 0.0
 var _camera_query := PhysicsShapeQueryParameters3D.new()
 var network_controlled: bool = false
+var specialist_weapon: int = -1
 @onready var body: PlayerMovement = get_parent() as PlayerMovement
 @onready var camera: Camera3D = $Camera3D
 
@@ -74,9 +75,15 @@ func _physics_process(delta: float) -> void:
 	if network_controlled:
 		var weapon := -1
 		if captured and Input.is_action_just_pressed(&"weapon_rifle"):
-			weapon = 0
+			weapon = WeaponDefinition.Slot.RIDGE
 		elif captured and Input.is_action_just_pressed(&"weapon_smg"):
-			weapon = 1
+			weapon = WeaponDefinition.Slot.RELAY
+		elif captured and Input.is_action_just_pressed(&"weapon_sidearm"):
+			weapon = WeaponDefinition.Slot.SIDEARM
+		elif captured and Input.is_action_just_pressed(&"weapon_specialist"):
+			weapon = specialist_weapon
+		elif captured and Input.is_action_just_pressed(&"weapon_pulse"):
+			weapon = WeaponDefinition.Slot.PULSE
 		var role := -1
 		if captured and Input.is_action_just_pressed(&"class_soldier"):
 			role = ClassDefinition.Role.SOLDIER

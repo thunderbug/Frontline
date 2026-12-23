@@ -6,3 +6,4 @@
 script = ExtResource("1")
 display_name = "Engineer"
 primary_weapon = 1
+specialist_weapon = 4

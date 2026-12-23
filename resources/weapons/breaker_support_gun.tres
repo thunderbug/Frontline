@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Breaker Support Gun"
+damage = 20
+capacity = 42
+starting_reserve = 84
+shot_interval = 0.115
+reload_seconds = 3.8
+reach = 58.0
+spread_degrees = 2.1
+recoil_degrees = 1
+

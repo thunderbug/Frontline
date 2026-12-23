@@ -62,6 +62,18 @@ weapon_smg={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":50)]
 }
+weapon_sidearm={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":90)]
+}
+weapon_specialist={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":88)]
+}
+weapon_pulse={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":86)]
+}
 class_soldier={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":53)]

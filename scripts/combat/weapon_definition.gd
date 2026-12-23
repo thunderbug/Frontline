@@ -1,6 +1,8 @@
 extends Resource
 class_name WeaponDefinition
 
+enum Slot { RIDGE, RELAY, SIDEARM, HEAVY, CARBINE, MARKSMAN, PULSE, COUNT }
+
 @export var display_name: String
 @export_range(1, 200) var damage: int = 25
 @export_range(1, 100) var capacity: int = 20
@@ -10,3 +12,4 @@ class_name WeaponDefinition
 @export_range(1.0, 200.0) var reach: float = 60.0
 @export_range(0.0, 10.0) var spread_degrees: float = 0.4
 @export_range(0.0, 10.0) var recoil_degrees: float = 0.8
+@export_range(0.0, 8.0) var pulse_radius: float = 0.0
