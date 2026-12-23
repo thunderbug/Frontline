@@ -84,24 +84,36 @@ func get_player(peer_id: int) -> PlayerMovement:
 
 func _on_peer_connected(peer_id: int) -> void:
 	var used: Array[int] = []
-	for other_id: int in _players:
-		var other := _players[other_id]
-		used.append(other.spawn_index)
-		_spawn_player.rpc_id(peer_id, other_id, other.body.position)
+	for slot: PlayerSlot in _players.values():
+		used.append(slot.spawn_index)
 	var index := 0
 	while used.has(index):
 		index += 1
 	var spawn := Vector3((index - 5.5) * 2.0, 0.12, 12.0)
 	_add_player(peer_id, spawn).spawn_index = index
-	_spawn_player.rpc(peer_id, spawn)
+	_announce_join.call_deferred(peer_id)
 	print("Player %d joined (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
 	_remove_player(peer_id)
-	if not _players.is_empty():
-		_despawn_player.rpc(peer_id)
+	_announce_leave.call_deferred(peer_id)
 	print("Player %d left (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
+
+
+func _announce_join(peer_id: int) -> void:
+	# Wait until ENet finishes polling so a batch of joins and leaves has a stable roster.
+	if not _players.has(peer_id):
+		return
+	for other_id: int in _players:
+		if other_id != peer_id:
+			_spawn_player.rpc_id(other_id, peer_id, _players[peer_id].body.position)
+		_spawn_player.rpc_id(peer_id, other_id, _players[other_id].body.position)
+
+
+func _announce_leave(peer_id: int) -> void:
+	for other_id: int in _players:
+		_despawn_player.rpc_id(other_id, peer_id)
 
 
 func _add_player(peer_id: int, spawn: Vector3) -> PlayerSlot:
