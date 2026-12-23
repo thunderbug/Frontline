@@ -8,6 +8,7 @@ const STATION_NAMES: Array[String] = ["Unbuilt", "Damaged", "Ready", "Armed"]
 const MAX_PACKS: int = 32
 const PICKUP_RANGE: float = 0.85
 const SPAWN_SELECTION_RANGE: float = 2.5
+const SCOUT_MIN_AIM_DOT: float = 0.99
 
 class HealthPack:
 	var position: Vector3
@@ -16,10 +17,19 @@ class HealthPack:
 	var healing: int
 	var expiry: int
 
+class Sighting:
+	var position: Vector3
+	var source_id: int
+	var source_life: int
+	var target_id: int
+	var target_life: int
+	var expires: int
+
 var station: int = Station.UNBUILT
 var work_ticks: int = 0
 var fuse_end: int = 0
 var packs: Array[HealthPack] = []
+var _sightings: Dictionary[int, Sighting] = {}
 var _last_work_tick: int = -1
 var _query := PhysicsRayQueryParameters3D.new()
 
@@ -79,6 +89,12 @@ func handle(
 					succeeded = _work(player.team, body, command, tick, config)
 				elif _can_reach(body, command, round.work_point(), config.interaction_range):
 					round.try_work(player.team, tick)
+		ClassDefinition.Role.SUPPORT:
+			if command.ability:
+				succeeded = _resupply(peer_id, body, command, bodies, players)
+		ClassDefinition.Role.SCOUT:
+			if command.ability:
+				succeeded = _spot(peer_id, body, command, tick, bodies, players)
 	if succeeded:
 		player.next_ability_tick = tick + _ticks(config.ability_cooldown)
 
@@ -160,11 +176,94 @@ func _work(
 	return true
 
 
-func _can_reach(body: PlayerMovement, command: NetworkInput, position: Vector3, reach: float) -> bool:
+func _resupply(
+	peer_id: int, body: PlayerMovement, command: NetworkInput,
+	bodies: Dictionary[int, PlayerMovement], players: Dictionary[int, CombatPlayer]
+) -> bool:
+	var support := players[peer_id]
+	var config := support.class_config()
+	if support.ammo_charges_used >= config.ammo_charges:
+		return false
+	var closest: CombatPlayer
+	var reach := config.interaction_range
+	for candidate_id: int in players:
+		var candidate := players[candidate_id]
+		if candidate_id == peer_id or candidate.team != support.team or not candidate.is_alive():
+			continue
+		var reserve_cap := CombatPlayer.WEAPONS[candidate.active_weapon].starting_reserve
+		if candidate.reserve[candidate.active_weapon] >= reserve_cap:
+			continue
+		var point := _eye(bodies[candidate_id]) - Vector3.UP * 0.25
+		if _can_reach(body, command, point, reach):
+			closest = candidate
+			reach = _eye(body).distance_to(point)
+	if closest == null:
+		return false
+	var weapon := closest.active_weapon
+	closest.reserve[weapon] = mini(
+		CombatPlayer.WEAPONS[weapon].starting_reserve, closest.reserve[weapon] + config.ammo_rounds
+	)
+	support.ammo_charges_used += 1
+	return true
+
+
+func _spot(
+	peer_id: int, body: PlayerMovement, command: NetworkInput, tick: int,
+	bodies: Dictionary[int, PlayerMovement], players: Dictionary[int, CombatPlayer]
+) -> bool:
+	var scout := players[peer_id]
+	var config := scout.class_config()
+	var sighting: Sighting
+	var reach := config.sighting_range
+	for candidate_id: int in players:
+		var candidate := players[candidate_id]
+		if candidate.team == scout.team or not candidate.is_alive():
+			continue
+		var point := _eye(bodies[candidate_id]) - Vector3.UP * 0.25
+		if _can_reach(body, command, point, reach, SCOUT_MIN_AIM_DOT):
+			if sighting == null:
+				sighting = Sighting.new()
+			sighting.target_id = candidate_id
+			sighting.target_life = candidate.life_start
+			sighting.position = point
+			reach = _eye(body).distance_to(point)
+	if sighting == null:
+		return false
+	sighting.source_id = peer_id
+	sighting.source_life = scout.life_start
+	sighting.expires = tick + _ticks(config.sighting_seconds)
+	_sightings[scout.team] = sighting
+	return true
+
+
+func sighting_packet(
+	team: int, tick: int, players: Dictionary[int, CombatPlayer]
+) -> PackedFloat32Array:
+	var sighting: Sighting = _sightings.get(team)
+	if sighting == null:
+		return PackedFloat32Array()
+	var source: CombatPlayer = players.get(sighting.source_id)
+	var target: CombatPlayer = players.get(sighting.target_id)
+	if (
+		tick >= sighting.expires or source == null or target == null
+		or not source.is_alive() or not target.is_alive()
+		or source.team != team or target.team == team or source.role != ClassDefinition.Role.SCOUT
+		or source.life_start != sighting.source_life or target.life_start != sighting.target_life
+	):
+		_sightings.erase(team)
+		return PackedFloat32Array()
+	var point := sighting.position
+	return PackedFloat32Array([point.x, point.y, point.z, sighting.expires - tick])
+
+
+func _can_reach(
+	body: PlayerMovement, command: NetworkInput, position: Vector3, reach: float,
+	min_aim_dot: float = 0.60
+) -> bool:
 	var eye := _eye(body)
 	var aim := Basis(Vector3.UP, command.yaw) * Vector3(0, sin(command.pitch), -cos(command.pitch))
 	var offset := position - eye
-	return offset.length() <= reach and aim.dot(offset.normalized()) > 0.60 and _clear(body, eye, position)
+	return offset.length() <= reach and aim.dot(offset.normalized()) > min_aim_dot and _clear(body, eye, position)
 
 
 func _eye(body: PlayerMovement) -> Vector3:

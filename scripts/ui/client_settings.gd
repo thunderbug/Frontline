@@ -20,6 +20,8 @@ const ACTIONS := {
 	&"class_soldier": "Select Soldier",
 	&"class_medic": "Select Medic",
 	&"class_engineer": "Select Engineer",
+	&"class_support": "Select Support",
+	&"class_scout": "Select Scout",
 	&"class_ability": "Class ability",
 	&"class_revive": "Revive",
 	&"team_tide": "Join Tide",

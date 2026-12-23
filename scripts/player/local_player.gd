@@ -84,6 +84,10 @@ func _physics_process(delta: float) -> void:
 			role = ClassDefinition.Role.MEDIC
 		elif captured and Input.is_action_just_pressed(&"class_engineer"):
 			role = ClassDefinition.Role.ENGINEER
+		elif captured and Input.is_action_just_pressed(&"class_support"):
+			role = ClassDefinition.Role.SUPPORT
+		elif captured and Input.is_action_just_pressed(&"class_scout"):
+			role = ClassDefinition.Role.SCOUT
 		var team := -1
 		if captured and Input.is_action_just_pressed(&"team_tide"):
 			team = 0

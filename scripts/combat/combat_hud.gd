@@ -54,7 +54,7 @@ func update_status(
 	elif view.is_leaning():
 		_status.text += "\nCentre your view to fire"
 	var config := player.class_config()
-	_status.text += "\n%s  |  5 Soldier / 6 Medic / 7 Engineer" % config.display_name
+	_status.text += "\n%s  |  3 Support / 4 Scout / 5 Soldier / 6 Medic / 7 Engineer" % config.display_name
 	if player.requested_role != player.role:
 		_status.text += "\nNext wave: %s" % CombatPlayer.CLASSES[player.requested_role].display_name
 	match player.role:
@@ -62,6 +62,10 @@ func update_status(
 			_status.text += "\n1 Rifle / 2 SMG"
 		ClassDefinition.Role.MEDIC:
 			_status.text += "\nF Health pack (%d left) / G Revive ally" % (config.health_packs - player.packs_used)
+		ClassDefinition.Role.SUPPORT:
+			_status.text += "\nFace an ally and press F to resupply (%d left)" % (config.ammo_charges - player.ammo_charges_used)
+		ClassDefinition.Role.SCOUT:
+			_status.text += "\nAim at a visible opponent and press F to share a sighting"
 		ClassDefinition.Role.ENGINEER:
 			if round_state != null:
 				_update_objective(round_state, player, tick)

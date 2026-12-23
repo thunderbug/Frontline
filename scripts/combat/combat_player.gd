@@ -9,6 +9,8 @@ const CLASSES: Array[ClassDefinition] = [
 	preload("res://resources/classes/soldier.tres"),
 	preload("res://resources/classes/medic.tres"),
 	preload("res://resources/classes/engineer.tres"),
+	preload("res://resources/classes/support.tres"),
+	preload("res://resources/classes/scout.tres"),
 ]
 
 var team: int = 0
@@ -28,6 +30,7 @@ var recoil: float = 0.0
 var role: int = ClassDefinition.Role.SOLDIER
 var requested_role: int = role
 var packs_used: int = 0
+var ammo_charges_used: int = 0
 var next_ability_tick: int = 0
 var revived_life: bool = false
 
@@ -63,6 +66,7 @@ func begin_life(tick: int) -> void:
 	cooldown_end = tick
 	recoil = 0.0
 	packs_used = 0
+	ammo_charges_used = 0
 	next_ability_tick = 0
 	revived_life = false
 	for index in WEAPONS.size():

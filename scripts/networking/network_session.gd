@@ -18,7 +18,7 @@ const DEFAULT_PORT: int = 24580
 const SNAPSHOT_INTERVAL: int = 3
 const INTERPOLATION_DELAY: int = SNAPSHOT_INTERVAL + 1
 const SNAPSHOT_WIDTH: int = 12
-const COMBAT_WIDTH: int = 19
+const COMBAT_WIDTH: int = 20
 const ENET_CHANNELS: int = 3
 const INPUT_REDUNDANCY: int = 6
 const MAX_PENDING_INPUTS: int = 12
@@ -41,6 +41,9 @@ var _round: ObjectiveRound
 var _objective_arena: SiltworksArena
 var _station_visual: MeshInstance3D
 var _pack_visuals: Array[MeshInstance3D] = []
+var _sighting_marker: Label3D
+var _sighting_expiry_ms: int = 0
+var scout_sighting_position: Vector3
 var _server: bool = false
 var _peer: ENetMultiplayerPeer
 var _server_tick: int = 0
@@ -460,20 +463,33 @@ func _send_combat_snapshot() -> void:
 			player.reload_end, player.respawn_tick, player.kills, player.deaths,
 			player.shots, player.hits, player.life_start,
 			player.role, player.requested_role, player.packs_used, int(player.revived_life),
-			_players[peer_id].spawn_index,
+			_players[peer_id].spawn_index, player.ammo_charges_used,
 		]))
 	var station := PackedInt32Array([_abilities.station, _abilities.work_ticks, _abilities.fuse_end])
 	var packs := PackedFloat32Array()
 	for pack: ClassAbilities.HealthPack in _abilities.packs:
 		packs.append_array(PackedFloat32Array([pack.position.x, pack.position.y, pack.position.z, pack.team]))
 	var objective := _round.packet() if _round != null else PackedInt32Array()
-	_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet, station, packs, objective)
+	var tide_sighting := PackedFloat32Array()
+	var ember_sighting := PackedFloat32Array()
+	if _round == null or _round.phase == ObjectiveRound.Phase.ACTIVE:
+		tide_sighting = _abilities.sighting_packet(0, _server_tick, _combat_players)
+		ember_sighting = _abilities.sighting_packet(1, _server_tick, _combat_players)
+	if tide_sighting.is_empty() and ember_sighting.is_empty():
+		_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet, station, packs, objective, tide_sighting)
+		return
+	# Keep Scout information out of the opponent's packets.
+	for peer_id: int in _combat_players:
+		var sighting := tide_sighting if _combat_players[peer_id].team == 0 else ember_sighting
+		_receive_combat_snapshot.rpc_id(
+			peer_id, _server_tick, _combat.team_score, packet, station, packs, objective, sighting
+		)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 3)
 func _receive_combat_snapshot(
 	tick: int, score: PackedInt32Array, packet: PackedInt32Array, station: PackedInt32Array,
-	packs: PackedFloat32Array, objective: PackedInt32Array
+	packs: PackedFloat32Array, objective: PackedInt32Array, sighting: PackedFloat32Array
 ) -> void:
 	if tick <= _latest_combat_snapshot or packet.size() % COMBAT_WIDTH != 0 or score.size() != 2 or station.size() != 3 or packs.size() % 4 != 0:
 		return
@@ -487,6 +503,7 @@ func _receive_combat_snapshot(
 		_objective_arena.update_objective(_round.objective)
 	if _show_client:
 		_update_class_visuals(packs)
+	_update_scout_sighting(sighting)
 	for offset in range(0, packet.size(), COMBAT_WIDTH):
 		var peer_id := packet[offset]
 		var player := get_combat(peer_id)
@@ -516,6 +533,7 @@ func _receive_combat_snapshot(
 		player.packs_used = packet[offset + 16]
 		player.revived_life = bool(packet[offset + 17])
 		_players[peer_id].spawn_index = packet[offset + 18]
+		player.ammo_charges_used = packet[offset + 19]
 		player.team = _players[peer_id].spawn_index % 2
 		_players[peer_id].motion.observe_life(body, tick, player.life_start, player.is_alive())
 		if first_snapshot or was_alive != player.is_alive() or player.team != previous_team:
@@ -595,6 +613,8 @@ func _receive_snapshot(tick: int, packet: PackedFloat64Array) -> void:
 
 
 func _process(delta: float) -> void:
+	if _sighting_marker != null:
+		_sighting_marker.visible = has_scout_sighting()
 	if _players.is_empty():
 		return
 	_render_tick = minf(_latest_snapshot, _render_tick + delta * Engine.physics_ticks_per_second * _playback_speed)
@@ -616,6 +636,28 @@ func _process(delta: float) -> void:
 
 func get_station_state() -> int:
 	return _abilities.station
+
+
+func has_scout_sighting() -> bool:
+	return Time.get_ticks_msec() < _sighting_expiry_ms
+
+
+func _update_scout_sighting(sighting: PackedFloat32Array) -> void:
+	if sighting.size() != 4:
+		_sighting_expiry_ms = 0
+		return
+	scout_sighting_position = Vector3(sighting[0], sighting[1], sighting[2])
+	_sighting_expiry_ms = Time.get_ticks_msec() + ceili(sighting[3] * 1000.0 / Engine.physics_ticks_per_second)
+	if not _show_client:
+		return
+	if _sighting_marker == null:
+		_sighting_marker = Label3D.new()
+		_sighting_marker.text = "◆ Last sighting"
+		_sighting_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_sighting_marker.no_depth_test = true
+		_sighting_marker.modulate = Color.GOLD
+		add_child(_sighting_marker)
+	_sighting_marker.position = scout_sighting_position + Vector3.UP * 0.6
 
 
 func _add_marker(size: Vector3, color: Color) -> MeshInstance3D:
@@ -649,6 +691,7 @@ func _update_class_visuals(packs: PackedFloat32Array) -> void:
 
 
 func disconnect_client() -> void:
+	_sighting_expiry_ms = 0
 	_peer.close()
 	multiplayer.multiplayer_peer = null
 	for peer_id: int in _players.keys():

@@ -56,7 +56,11 @@ func round_changed(
 	}
 	if round_state.phase == ObjectiveRound.Phase.RESULT:
 		var team_counts := [0, 0]
-		var role_counts := [[0, 0, 0], [0, 0, 0]]
+		var role_counts: Array[PackedInt32Array] = []
+		for team in team_counts.size():
+			var counts := PackedInt32Array()
+			counts.resize(ClassDefinition.COUNT)
+			role_counts.append(counts)
 		for player: CombatPlayer in players.values():
 			team_counts[player.team] += 1
 			role_counts[player.team][player.role] += 1

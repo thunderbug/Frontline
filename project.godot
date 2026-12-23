@@ -74,6 +74,14 @@ class_engineer={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":55)]
 }
+class_support={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":51)]
+}
+class_scout={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":52)]
+}
 class_ability={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":70)]
