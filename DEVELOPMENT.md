@@ -13,8 +13,8 @@ Phase 0 — Project setup.
 
 ## Verification
 
-The project has not been run because Godot is not installed in the current environment. The startup check is recorded for execution once Godot 4.8 is available.
+The startup check was executed and returned `BLOCKED` because Godot is not installed in the current environment. The project has not been opened or run by the engine.
 
 ## Next action
 
-Install or provide Godot 4.8, run the startup check, then present the Phase 0 report for owner approval.
+Install or provide Godot 4.8, run the startup check, then request owner approval for Phase 0.
