@@ -2,12 +2,14 @@
 
 ## Current phase
 
-Phase 2 — Multiplayer foundation.
+Phase 4 — Classes and teamwork.
 
 ## Completed
 
 - Implemented the Phase 1 movement controller and greybox course.
 - Implemented the dedicated headless ENet server and authoritative player session.
+- Implemented server-authoritative rifle and SMG combat, damage, death, score and respawn waves.
+- Implemented Soldier, Medic and Engineer class definitions and server-authoritative abilities.
 - Renamed the project to Frontline after Phase 0 approval.
 - Created the Godot project skeleton.
 - Selected and documented Godot 4.8.
@@ -16,8 +18,8 @@ Phase 2 — Multiplayer foundation.
 
 ## Verification
 
-Godot 4.8 was installed locally. The movement regression and two-client loopback networking test passed. An independent 12-client idle join/leave test also passed. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
+Godot 4.8 was installed locally. Movement, networking and combat integration tests passed. Combat also passed with simulated 100 ms RTT, jitter and 1% packet loss. Phase 4 class scripts imported successfully. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
 
 ## Next action
 
-Review the headless server instructions and approve Phase 2 before prediction and reconciliation work begins.
+Review the class abilities and approve Phase 4 before the objective map phase.
