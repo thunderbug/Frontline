@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting owner review. Runtime verification is blocked until Godot 4.8 is available.
+Awaiting owner review.
 
 ## What was built
 
@@ -26,17 +26,17 @@ From `project/`, with Godot 4.8 installed, run `godot --headless --path . --impo
 |---|---|---|
 | Git diff check | PASS | Implementation commit had no whitespace errors. |
 | Shell startup script syntax | PASS | Startup script remains syntactically valid. |
-| Godot import | BLOCKED | No Godot executable is installed. |
-| Movement physics regression | BLOCKED | Requires Godot 4.8 runtime. |
+| Godot import | PASS | Completed with an environment-level fontconfig warning. |
+| Movement physics regression | PASS | `PASS: Movement regression checks`. |
 | Manual movement feel | OWNER REVIEW | Requires interactive playtest. |
 
 ## Known problems
 
-Engine import, collision behaviour, stair traversal, camera clipping and responsiveness have not been runtime verified.
+The runtime reports that `libfontconfig.so.1` is unavailable. This did not prevent the headless import or movement regression.
 
 ## What was not tested
 
-All engine-dependent tests and manual feel checks were not tested because Godot is unavailable.
+Interactive movement feel remains untested and requires owner review.
 
 ## Important decisions
 
@@ -59,7 +59,7 @@ Movement code is under `scripts/`, tuning under `resources/movement/`, scenes un
 
 ## Proposed next step
 
-Install or provide Godot 4.8, run import and regression checks, perform the manual playtest, fix issues and request Phase 1 approval. After approval, begin Phase 2 networking.
+Perform the manual playtest, fix any issues and request Phase 1 approval. After approval, begin Phase 2 networking.
 
 ## Owner approval
 

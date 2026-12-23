@@ -15,8 +15,8 @@ Phase 1 — Movement prototype.
 
 ## Verification
 
-The Phase 1 implementation was reviewed statically and committed. Godot runtime and physics tests remain blocked because Godot is not installed in the current environment.
+Godot 4.8 was installed locally. The project import completed, and the movement regression passed. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
 
 ## Next action
 
-Install or provide Godot 4.8, run the movement regression and manual playtest, then request Phase 1 approval.
+Run the manual movement playtest, then request Phase 1 approval.
