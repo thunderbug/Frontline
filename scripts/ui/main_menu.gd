@@ -201,7 +201,7 @@ func _build_menu() -> void:
 		style.set_content_margin(side, 24.0)
 	card.add_theme_stylebox_override("panel", style)
 	var fields := VBoxContainer.new()
-	fields.custom_minimum_size.x = 340
+	fields.custom_minimum_size.x = 980
 	fields.add_theme_constant_override("separation", 10)
 	card.add_child(fields)
 	var title := _label(fields, "Frontline")
@@ -211,6 +211,10 @@ func _build_menu() -> void:
 	for faction: FactionDefinition in CombatMatch.FACTIONS:
 		var caption := _label(fields, "%s  ·  %s" % [faction.unit_name, faction.coalition])
 		caption.add_theme_color_override("font_color", faction.marker_color)
+	_add_limbo_dashboard(fields)
+	fields.add_child(HSeparator.new())
+	var connection_title := _label(fields, "SERVER CONNECTION")
+	connection_title.add_theme_font_size_override("font_size", 16)
 	_host = LineEdit.new()
 	_host.text = settings.host
 	_host.max_length = 253
@@ -253,6 +257,70 @@ func _build_menu() -> void:
 	_timeout.timeout.connect(_connection_timeout)
 	add_child(_timeout)
 	_host.grab_focus()
+
+
+func _add_limbo_dashboard(parent: VBoxContainer) -> void:
+	var dashboard := HBoxContainer.new()
+	dashboard.custom_minimum_size.y = 410
+	dashboard.add_theme_constant_override("separation", 16)
+	parent.add_child(dashboard)
+	var map_panel := PanelContainer.new()
+	map_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_panel.size_flags_stretch_ratio = 1.8
+	dashboard.add_child(map_panel)
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color = Color("#293940")
+	map_style.border_color = Color("#78939a")
+	map_style.set_border_width_all(2)
+	map_style.set_content_margin_all(12)
+	map_panel.add_theme_stylebox_override("panel", map_style)
+	var map_stack := VBoxContainer.new()
+	map_panel.add_child(map_stack)
+	var map_title := _label(map_stack, "COMMAND MAP  ·  SILTWORKS")
+	map_title.add_theme_font_size_override("font_size", 18)
+	map_title.add_theme_color_override("font_color", Color("#d9e7d5"))
+	var grid := GridContainer.new()
+	grid.columns = 9
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 2)
+	map_stack.add_child(grid)
+	for row in range(9):
+		for column in range(9):
+			var cell := ColorRect.new()
+			cell.custom_minimum_size = Vector2(42, 30)
+			cell.color = Color("#354b4a") if (row + column) % 3 else Color("#405954")
+			if row == 4 and column in range(2, 8):
+				cell.color = Color("#857653")
+			if row == 4 and column == 5:
+				cell.color = Color("#d4a84c")
+			grid.add_child(cell)
+	var map_note := _label(map_stack, "Tide build point  ·  relay core  ·  two open crossings")
+	map_note.add_theme_color_override("font_color", Color("#b9c9c1"))
+	var setup := PanelContainer.new()
+	setup.custom_minimum_size.x = 300
+	dashboard.add_child(setup)
+	var setup_style := StyleBoxFlat.new()
+	setup_style.bg_color = Color("#1b252b")
+	setup_style.border_color = Color("#5b7276")
+	setup_style.set_border_width_all(1)
+	setup_style.set_content_margin_all(14)
+	setup.add_theme_stylebox_override("panel", setup_style)
+	var setup_box := VBoxContainer.new()
+	setup.add_child(setup_box)
+	var setup_title := _label(setup_box, "PLAYER SETUP")
+	setup_title.add_theme_font_size_override("font_size", 18)
+	var role := _label(setup_box, "ROLE  ·  SELECT BEFORE DEPLOY")
+	role.add_theme_color_override("font_color", Color("#a6c2c2"))
+	for entry in ["SOLDIER  ·  heavy loadout", "MEDIC  ·  revive and restore", "ENGINEER  ·  build and arm", "SUPPORT  ·  resupply", "SCOUT  ·  mark sightings"]:
+		var card := Button.new()
+		card.text = entry
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.custom_minimum_size.y = 34
+		setup_box.add_child(card)
+	var objective := _label(setup_box, "OBJECTIVE\nBuild the bridge, reach the relay and hold the charge until detonation.\n\nREINFORCEMENTS  10\nMISSION TIME  12:00")
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective.add_theme_color_override("font_color", Color("#e1d7b4"))
 
 
 func _row(parent: Control, label: String, field: Control) -> void:
