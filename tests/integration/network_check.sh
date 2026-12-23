@@ -26,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 
 "$godot_command" --headless --path "$project_root" res://scenes/networking/network_session.tscn \
-  -- --server --port="$port" >"$logs/server.log" 2>&1 &
+  -- --server --mode=skirmish --port="$port" >"$logs/server.log" 2>&1 &
 server_pid="$!"
 
 for _ in {1..100}; do

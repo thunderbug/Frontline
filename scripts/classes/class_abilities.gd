@@ -52,7 +52,8 @@ func advance(
 
 func handle(
 	peer_id: int, command: NetworkInput, spawn: Vector3, tick: int,
-	bodies: Dictionary[int, PlayerMovement], players: Dictionary[int, CombatPlayer]
+	bodies: Dictionary[int, PlayerMovement], players: Dictionary[int, CombatPlayer],
+	round: ObjectiveRound = null
 ) -> void:
 	var player := players[peer_id]
 	var body := bodies[peer_id]
@@ -61,6 +62,8 @@ func handle(
 		if player.is_alive() and body.global_position.distance_to(spawn) <= SPAWN_SELECTION_RANGE:
 			player.change_role(command.role, tick)
 	if not player.is_alive() or command.observed_tick < player.life_start or tick < player.next_ability_tick:
+		return
+	if round != null and round.phase != ObjectiveRound.Phase.ACTIVE:
 		return
 	var succeeded := false
 	var config := player.class_config()
@@ -72,7 +75,10 @@ func handle(
 				succeeded = _deploy_pack(peer_id, player, body, command, tick)
 		ClassDefinition.Role.ENGINEER:
 			if command.ability:
-				succeeded = _work(player.team, body, command, tick, config)
+				if round == null:
+					succeeded = _work(player.team, body, command, tick, config)
+				elif _can_reach(body, command, round.work_point(), config.interaction_range):
+					round.try_work(player.team, tick)
 	if succeeded:
 		player.next_ability_tick = tick + _ticks(config.ability_cooldown)
 

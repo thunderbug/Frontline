@@ -108,9 +108,14 @@ func resolve_shot(
 	target.deaths += 1
 	target.reload_end = 0
 	team_score[player.team] += 1
+	target.respawn_tick = next_wave(tick)
+
+
+func next_wave(tick: int) -> int:
+	var rate := float(Engine.physics_ticks_per_second)
 	var wave := maxi(1, ceili(rules.wave_seconds * rate))
 	var eligible := tick + maxi(1, ceili(rules.minimum_respawn_seconds * rate))
-	target.respawn_tick = ceili(float(eligible) / wave) * wave
+	return ceili(float(eligible) / wave) * wave
 
 
 func _max_rewind_ticks() -> int:

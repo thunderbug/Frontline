@@ -15,7 +15,7 @@ func _ready() -> void:
 		add_child(sun)
 
 
-func _add_block(center: Vector3, size: Vector3, color: Color) -> void:
+func _add_block(center: Vector3, size: Vector3, color: Color) -> StaticBody3D:
 	var block := StaticBody3D.new()
 	block.position = center
 	var box := BoxShape3D.new()
@@ -33,3 +33,4 @@ func _add_block(center: Vector3, size: Vector3, color: Color) -> void:
 		visual.mesh = mesh
 		block.add_child(visual)
 	add_child(block)
+	return block

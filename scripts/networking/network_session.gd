@@ -15,7 +15,7 @@ const MAX_PLAYERS: int = 12
 const DEFAULT_PORT: int = 24580
 const SNAPSHOT_INTERVAL: int = 3
 const SNAPSHOT_WIDTH: int = 12
-const COMBAT_WIDTH: int = 18
+const COMBAT_WIDTH: int = 19
 const ENET_CHANNELS: int = 3
 const INPUT_REDUNDANCY: int = 6
 const MAX_PENDING_INPUTS: int = 12
@@ -33,6 +33,8 @@ var _combat_players: Dictionary[int, CombatPlayer] = {}
 var _bodies: Dictionary[int, PlayerMovement] = {}
 var _combat := CombatMatch.new()
 var _abilities := ClassAbilities.new()
+var _round: ObjectiveRound
+var _objective_arena: SiltworksArena
 var _station_visual: MeshInstance3D
 var _pack_visuals: Array[MeshInstance3D] = []
 var _server: bool = false
@@ -46,13 +48,16 @@ var _show_client: bool = false
 var _hud: CombatHud
 
 
-func start_server(bind_ip: String, port: int) -> Error:
+func start_server(bind_ip: String, port: int, objective_rules: ObjectiveRules = null) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
 	var result := peer.create_server(port, MAX_PLAYERS, ENET_CHANNELS)
 	if result != OK:
 		return result
 	_server = true
+	if objective_rules != null:
+		_round = ObjectiveRound.new()
+		_round.rules = objective_rules
 	_add_arena()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -67,7 +72,6 @@ func start_client(address: String, port: int, show_client: bool) -> Error:
 	if result != OK:
 		return result
 	_show_client = show_client
-	_add_arena()
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	_install_peer(peer)
@@ -82,11 +86,18 @@ func _install_peer(peer: ENetMultiplayerPeer) -> void:
 
 
 func _add_arena() -> void:
-	var arena := Arena.new()
+	if has_node("Arena"):
+		return
+	var arena: Arena
+	if _round != null:
+		_objective_arena = SiltworksArena.new()
+		arena = _objective_arena
+	else:
+		arena = Arena.new()
 	arena.name = "Arena"
 	arena.show_geometry = _show_client
 	add_child(arena)
-	if _show_client:
+	if _show_client and _round == null:
 		_station_visual = _add_marker(Vector3(0.7, 1.3, 0.7), Color.GOLD)
 		_station_visual.position = ClassAbilities.STATION_POSITION
 
@@ -104,20 +115,34 @@ func get_team_score(team: int) -> int:
 
 
 func _on_peer_connected(peer_id: int) -> void:
-	var used: Array[int] = []
-	for slot: PlayerSlot in _players.values():
-		used.append(slot.spawn_index)
-	var index := 0
-	while used.has(index):
-		index += 1
-	_add_player(peer_id, CombatMatch.spawn_for(index), index)
+	var index := _available_spawn()
+	_add_player(peer_id, _spawn_position(index), index)
 	_combat_players[peer_id].begin_life(_server_tick + 1)
 	_announce_join.call_deferred(peer_id)
 	print("Player %d joined (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
 
 
+func _available_spawn(team: int = -1) -> int:
+	var used: Array[int] = []
+	for slot: PlayerSlot in _players.values():
+		used.append(slot.spawn_index)
+	for index in MAX_PLAYERS:
+		if not used.has(index) and (team < 0 or index % 2 == team):
+			return index
+	return -1
+
+
+func _spawn_position(index: int) -> Vector3:
+	return SiltworksArena.spawn_for(index) if _round != null else CombatMatch.spawn_for(index)
+
+
 func _on_peer_disconnected(peer_id: int) -> void:
 	_remove_player(peer_id)
+	if _round != null and _players.is_empty():
+		var rules := _round.rules
+		_round = ObjectiveRound.new()
+		_round.rules = rules
+		_reset_round()
 	_announce_leave.call_deferred(peer_id)
 	print("Player %d left (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
 
@@ -126,6 +151,7 @@ func _announce_join(peer_id: int) -> void:
 	# Wait until ENet finishes polling so a batch of joins and leaves has a stable roster.
 	if not _players.has(peer_id):
 		return
+	_configure_objective.rpc_id(peer_id, _round != null)
 	for other_id: int in _players:
 		if other_id != peer_id:
 			_spawn_player.rpc_id(other_id, peer_id, _players[peer_id].body.position, _players[peer_id].spawn_index)
@@ -135,6 +161,13 @@ func _announce_join(peer_id: int) -> void:
 func _announce_leave(peer_id: int) -> void:
 	for other_id: int in _players:
 		_despawn_player.rpc_id(other_id, peer_id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _configure_objective(enabled: bool) -> void:
+	if enabled:
+		_round = ObjectiveRound.new()
+	_add_arena()
 
 
 func _add_player(peer_id: int, spawn: Vector3, index: int) -> PlayerSlot:
@@ -206,7 +239,7 @@ func _despawn_player(peer_id: int) -> void:
 func send_input(
 	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool,
 	pitch: float = 0.0, fire: bool = false, reload: bool = false, weapon: int = -1,
-	role: int = -1, ability: bool = false, revive: bool = false
+	role: int = -1, ability: bool = false, revive: bool = false, team: int = -1
 ) -> void:
 	if _server or not _players.has(multiplayer.get_unique_id()):
 		return
@@ -225,6 +258,7 @@ func send_input(
 	input.role = role
 	input.ability = ability
 	input.revive = revive
+	input.team = team
 	input.observed_tick = _latest_snapshot
 	_recent_inputs.push_back(input)
 	if _recent_inputs.size() > INPUT_REDUNDANCY:
@@ -264,6 +298,9 @@ func _physics_process(delta: float) -> void:
 	if not _server:
 		return
 	_server_tick += 1
+	if _round != null and _round.advance(_server_tick, _has_both_teams()):
+		_reset_round()
+	var active := _round == null or _round.phase == ObjectiveRound.Phase.ACTIVE
 	var actions: Dictionary[int, NetworkInput] = {}
 	for peer_id: int in _players:
 		var slot := _players[peer_id]
@@ -272,18 +309,31 @@ func _physics_process(delta: float) -> void:
 			_respawn_player(slot, combat_player)
 		combat_player.advance(_server_tick, delta)
 		if _simulate_player(slot, delta, combat_player.is_alive()):
-			if slot.input.fire or slot.input.reload or slot.input.weapon >= 0 or slot.input.role >= 0 or slot.input.ability or slot.input.revive:
-				actions[peer_id] = slot.input
+			actions[peer_id] = slot.input
+		if _round != null and combat_player.is_alive() and slot.body.position.y < SiltworksArena.FALL_Y:
+			if active:
+				combat_player.health = 0
+				combat_player.deaths += 1
+				combat_player.reload_end = 0
+				combat_player.respawn_tick = _combat.next_wave(_server_tick)
+			else:
+				_respawn_player(slot, combat_player)
 	_combat.record_hitboxes(_server_tick, _bodies, _combat_players)
 	for peer_id: int in actions:
 		var command := actions[peer_id]
-		if command.fire or command.reload or command.weapon >= 0:
+		if active and (command.fire or command.reload or command.weapon >= 0):
 			var rtt := _peer.get_peer(peer_id).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			_combat.resolve_shot(peer_id, command, _bodies[peer_id], _combat_players, _server_tick, rtt)
 	for peer_id: int in actions:
-		var spawn := CombatMatch.spawn_for(_players[peer_id].spawn_index)
-		_abilities.handle(peer_id, actions[peer_id], spawn, _server_tick, _bodies, _combat_players)
+		var command := actions[peer_id]
+		if _round != null and command.team >= 0:
+			_select_team(peer_id, command.team)
+		if command.role >= 0 or command.ability or command.revive:
+			var spawn := _spawn_position(_players[peer_id].spawn_index)
+			_abilities.handle(peer_id, command, spawn, _server_tick, _bodies, _combat_players, _round)
 	_abilities.advance(_server_tick, _bodies, _combat_players)
+	if _objective_arena != null:
+		_objective_arena.update_objective(_round.objective)
 	for peer_id: int in _players:
 		var body := _bodies[peer_id]
 		if body.collision_layer != 0 and not _combat_players[peer_id].is_alive():
@@ -293,10 +343,46 @@ func _physics_process(delta: float) -> void:
 		_send_combat_snapshot()
 
 
+func get_objective_round() -> ObjectiveRound:
+	return _round
+
+
+func _has_both_teams() -> bool:
+	var teams := 0
+	for player: CombatPlayer in _combat_players.values():
+		teams |= 1 << player.team
+	return teams == 3
+
+
+func _select_team(peer_id: int, team: int) -> void:
+	if _round.phase == ObjectiveRound.Phase.ACTIVE or _combat_players[peer_id].team == team:
+		return
+	var index := _available_spawn(team)
+	if index >= 0:
+		var slot := _players[peer_id]
+		var player := _combat_players[peer_id]
+		slot.spawn_index = index
+		player.team = team
+		_respawn_player(slot, player)
+
+
+func _reset_round() -> void:
+	_combat = CombatMatch.new()
+	_abilities = ClassAbilities.new()
+	for peer_id: int in _players:
+		var player := _combat_players[peer_id]
+		player.kills = 0
+		player.deaths = 0
+		player.shots = 0
+		player.hits = 0
+		_respawn_player(_players[peer_id], player)
+	_objective_arena.update_objective(_round.objective)
+
+
 func _respawn_player(slot: PlayerSlot, player: CombatPlayer) -> void:
 	player.begin_life(_server_tick)
 	var state := MovementState.new()
-	state.position = CombatMatch.spawn_for(slot.spawn_index)
+	state.position = _spawn_position(slot.spawn_index)
 	state.yaw = CombatMatch.spawn_yaw(slot.spawn_index)
 	slot.body.restore_state(state)
 	CombatMatch.set_living_collision(slot.body, true)
@@ -337,18 +423,20 @@ func _send_combat_snapshot() -> void:
 			player.reload_end, player.respawn_tick, player.kills, player.deaths,
 			player.shots, player.hits, player.life_start,
 			player.role, player.requested_role, player.packs_used, int(player.revived_life),
+			_players[peer_id].spawn_index,
 		]))
 	var station := PackedInt32Array([_abilities.station, _abilities.work_ticks, _abilities.fuse_end])
 	var packs := PackedFloat32Array()
 	for pack: ClassAbilities.HealthPack in _abilities.packs:
 		packs.append_array(PackedFloat32Array([pack.position.x, pack.position.y, pack.position.z, pack.team]))
-	_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet, station, packs)
+	var objective := _round.packet() if _round != null else PackedInt32Array()
+	_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet, station, packs, objective)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 3)
 func _receive_combat_snapshot(
 	tick: int, score: PackedInt32Array, packet: PackedInt32Array, station: PackedInt32Array,
-	packs: PackedFloat32Array
+	packs: PackedFloat32Array, objective: PackedInt32Array
 ) -> void:
 	if tick <= _latest_combat_snapshot or packet.size() % COMBAT_WIDTH != 0 or score.size() != 2 or station.size() != 3 or packs.size() % 4 != 0:
 		return
@@ -357,6 +445,9 @@ func _receive_combat_snapshot(
 	_abilities.station = station[0]
 	_abilities.work_ticks = station[1]
 	_abilities.fuse_end = station[2]
+	if _round != null and objective.size() == ObjectiveRound.WIDTH:
+		_round.apply_packet(objective)
+		_objective_arena.update_objective(_round.objective)
 	if _show_client:
 		_update_class_visuals(packs)
 	for offset in range(0, packet.size(), COMBAT_WIDTH):
@@ -369,6 +460,7 @@ func _receive_combat_snapshot(
 		var first_snapshot := player.life_start == 0
 		var respawned := player.life_start > 0 and player.life_start != packet[offset + 13]
 		var previous_shots := player.shots
+		var previous_team := player.team
 		player.health = packet[offset + 1]
 		player.active_weapon = packet[offset + 2]
 		player.magazines[0] = packet[offset + 3]
@@ -386,19 +478,27 @@ func _receive_combat_snapshot(
 		player.requested_role = packet[offset + 15]
 		player.packs_used = packet[offset + 16]
 		player.revived_life = bool(packet[offset + 17])
-		if first_snapshot or was_alive != player.is_alive():
+		_players[peer_id].spawn_index = packet[offset + 18]
+		player.team = _players[peer_id].spawn_index % 2
+		if first_snapshot or was_alive != player.is_alive() or player.team != previous_team:
 			CombatMatch.set_living_collision(body, player.is_alive())
 			var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
 			if visual != null:
-				var local := get_combat(multiplayer.get_unique_id())
-				visual.visible = player.is_alive() or (local != null and local.team == player.team)
+				visual.mesh.material.albedo_color = CombatMatch.TEAM_COLORS[player.team]
 		var view := body.get_node_or_null("LocalPlayer") as LocalPlayer
 		if view != null:
-			if respawned and not player.revived_life:
+			if (respawned or player.team != previous_team) and not player.revived_life:
 				view.reset_spawn_view(CombatMatch.spawn_yaw(_players[peer_id].spawn_index))
 			if player.shots > previous_shots:
 				view.add_recoil_kick(CombatPlayer.WEAPONS[player.active_weapon].recoil_degrees)
-			_hud.update_status(player, tick, get_team_score(0), get_team_score(1), view, _abilities)
+			_hud.update_status(player, tick, get_team_score(0), get_team_score(1), view, _abilities, _round)
+	if _show_client:
+		var local := get_combat(multiplayer.get_unique_id())
+		for peer_id: int in _players:
+			var visual := _bodies[peer_id].get_node_or_null("RemoteVisual") as MeshInstance3D
+			var player := _combat_players[peer_id]
+			if visual != null:
+				visual.visible = player.is_alive() or (local != null and local.team == player.team)
 	combat_updated.emit(tick)
 
 
@@ -468,8 +568,9 @@ func _add_marker(size: Vector3, color: Color) -> MeshInstance3D:
 
 func _update_class_visuals(packs: PackedFloat32Array) -> void:
 	var station_colors: Array[Color] = [Color.SLATE_GRAY, Color.GOLD, Color.FOREST_GREEN, Color.ORANGE_RED]
-	var material := _station_visual.mesh.material as StandardMaterial3D
-	material.albedo_color = station_colors[_abilities.station]
+	if _station_visual != null:
+		var material := _station_visual.mesh.material as StandardMaterial3D
+		material.albedo_color = station_colors[_abilities.station]
 	var count := packs.size() / 4
 	while _pack_visuals.size() < count:
 		_pack_visuals.push_back(_add_marker(Vector3(0.38, 0.24, 0.26), Color.WHITE))

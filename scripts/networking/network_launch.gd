@@ -10,6 +10,7 @@ func _launch() -> void:
 	var session := get_parent() as NetworkSession
 	var address := "127.0.0.1"
 	var port := NetworkSession.DEFAULT_PORT
+	var mode := "objective"
 	var serve := args.has("--server")
 	var join := args.has("--client")
 	if serve == join:
@@ -32,13 +33,19 @@ func _launch() -> void:
 			if address.is_empty():
 				_fail("Host must be a hostname or IP address")
 				return
+		elif serve and argument.begins_with("--mode="):
+			mode = argument.trim_prefix("--mode=")
+			if mode not in ["objective", "skirmish"]:
+				_fail("Mode must be objective or skirmish")
+				return
 		elif argument not in ["--server", "--client"]:
 			_fail("Unknown network option %s" % argument)
 			return
 	session.connection_ended.connect(_fail)
 	var result: Error
 	if serve:
-		result = session.start_server(address, port)
+		var rules := preload("res://resources/match/siltworks.tres") if mode == "objective" else null
+		result = session.start_server(address, port, rules)
 	else:
 		result = session.start_client(address, port, DisplayServer.get_name() != "headless")
 	if result != OK:
