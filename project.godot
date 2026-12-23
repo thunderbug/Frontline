@@ -62,6 +62,26 @@ weapon_smg={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":50)]
 }
+class_soldier={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":53)]
+}
+class_medic={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":54)]
+}
+class_engineer={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":55)]
+}
+class_ability={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":70)]
+}
+class_revive={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":71)]
+}
 
 [rendering]
 

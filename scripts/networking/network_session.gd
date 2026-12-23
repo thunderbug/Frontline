@@ -15,7 +15,7 @@ const MAX_PLAYERS: int = 12
 const DEFAULT_PORT: int = 24580
 const SNAPSHOT_INTERVAL: int = 3
 const SNAPSHOT_WIDTH: int = 12
-const COMBAT_WIDTH: int = 14
+const COMBAT_WIDTH: int = 18
 const ENET_CHANNELS: int = 3
 const INPUT_REDUNDANCY: int = 6
 const MAX_PENDING_INPUTS: int = 12
@@ -32,6 +32,9 @@ var _players: Dictionary[int, PlayerSlot] = {}
 var _combat_players: Dictionary[int, CombatPlayer] = {}
 var _bodies: Dictionary[int, PlayerMovement] = {}
 var _combat := CombatMatch.new()
+var _abilities := ClassAbilities.new()
+var _station_visual: MeshInstance3D
+var _pack_visuals: Array[MeshInstance3D] = []
 var _server: bool = false
 var _peer: ENetMultiplayerPeer
 var _server_tick: int = 0
@@ -83,6 +86,9 @@ func _add_arena() -> void:
 	arena.name = "Arena"
 	arena.show_geometry = _show_client
 	add_child(arena)
+	if _show_client:
+		_station_visual = _add_marker(Vector3(0.7, 1.3, 0.7), Color.GOLD)
+		_station_visual.position = ClassAbilities.STATION_POSITION
 
 
 func get_player(peer_id: int) -> PlayerMovement:
@@ -105,7 +111,7 @@ func _on_peer_connected(peer_id: int) -> void:
 	while used.has(index):
 		index += 1
 	_add_player(peer_id, CombatMatch.spawn_for(index), index)
-	_combat_players[peer_id].begin_life(_server_tick + 1, _combat.rules.max_health)
+	_combat_players[peer_id].begin_life(_server_tick + 1)
 	_announce_join.call_deferred(peer_id)
 	print("Player %d joined (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
 
@@ -199,7 +205,8 @@ func _despawn_player(peer_id: int) -> void:
 
 func send_input(
 	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool,
-	pitch: float = 0.0, fire: bool = false, reload: bool = false, weapon: int = -1
+	pitch: float = 0.0, fire: bool = false, reload: bool = false, weapon: int = -1,
+	role: int = -1, ability: bool = false, revive: bool = false
 ) -> void:
 	if _server or not _players.has(multiplayer.get_unique_id()):
 		return
@@ -215,6 +222,9 @@ func send_input(
 	input.fire = fire
 	input.reload = reload
 	input.weapon = weapon
+	input.role = role
+	input.ability = ability
+	input.revive = revive
 	input.observed_tick = _latest_snapshot
 	_recent_inputs.push_back(input)
 	if _recent_inputs.size() > INPUT_REDUNDANCY:
@@ -262,12 +272,18 @@ func _physics_process(delta: float) -> void:
 			_respawn_player(slot, combat_player)
 		combat_player.advance(_server_tick, delta)
 		if _simulate_player(slot, delta, combat_player.is_alive()):
-			if slot.input.fire or slot.input.reload or slot.input.weapon >= 0:
+			if slot.input.fire or slot.input.reload or slot.input.weapon >= 0 or slot.input.role >= 0 or slot.input.ability or slot.input.revive:
 				actions[peer_id] = slot.input
 	_combat.record_hitboxes(_server_tick, _bodies, _combat_players)
 	for peer_id: int in actions:
-		var rtt := _peer.get_peer(peer_id).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
-		_combat.resolve_shot(peer_id, actions[peer_id], _bodies[peer_id], _combat_players, _server_tick, rtt)
+		var command := actions[peer_id]
+		if command.fire or command.reload or command.weapon >= 0:
+			var rtt := _peer.get_peer(peer_id).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+			_combat.resolve_shot(peer_id, command, _bodies[peer_id], _combat_players, _server_tick, rtt)
+	for peer_id: int in actions:
+		var spawn := CombatMatch.spawn_for(_players[peer_id].spawn_index)
+		_abilities.handle(peer_id, actions[peer_id], spawn, _server_tick, _bodies, _combat_players)
+	_abilities.advance(_server_tick, _bodies, _combat_players)
 	for peer_id: int in _players:
 		var body := _bodies[peer_id]
 		if body.collision_layer != 0 and not _combat_players[peer_id].is_alive():
@@ -278,7 +294,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _respawn_player(slot: PlayerSlot, player: CombatPlayer) -> void:
-	player.begin_life(_server_tick, _combat.rules.max_health)
+	player.begin_life(_server_tick)
 	var state := MovementState.new()
 	state.position = CombatMatch.spawn_for(slot.spawn_index)
 	state.yaw = CombatMatch.spawn_yaw(slot.spawn_index)
@@ -301,7 +317,7 @@ func _simulate_player(slot: PlayerSlot, delta: float, alive: bool) -> bool:
 		slot.pending.erase(next_sequence)
 		slot.last_input_tick = _server_tick
 	if not alive:
-		return false
+		return has_command
 	var active := _server_tick - slot.last_input_tick <= INPUT_TIMEOUT_TICKS
 	var command := slot.input
 	slot.body.simulate(
@@ -320,16 +336,29 @@ func _send_combat_snapshot() -> void:
 			player.magazines[0], player.magazines[1], player.reserve[0], player.reserve[1],
 			player.reload_end, player.respawn_tick, player.kills, player.deaths,
 			player.shots, player.hits, player.life_start,
+			player.role, player.requested_role, player.packs_used, int(player.revived_life),
 		]))
-	_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet)
+	var station := PackedInt32Array([_abilities.station, _abilities.work_ticks, _abilities.fuse_end])
+	var packs := PackedFloat32Array()
+	for pack: ClassAbilities.HealthPack in _abilities.packs:
+		packs.append_array(PackedFloat32Array([pack.position.x, pack.position.y, pack.position.z, pack.team]))
+	_receive_combat_snapshot.rpc(_server_tick, _combat.team_score, packet, station, packs)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 3)
-func _receive_combat_snapshot(tick: int, score: PackedInt32Array, packet: PackedInt32Array) -> void:
-	if tick <= _latest_combat_snapshot or packet.size() % COMBAT_WIDTH != 0 or score.size() != 2:
+func _receive_combat_snapshot(
+	tick: int, score: PackedInt32Array, packet: PackedInt32Array, station: PackedInt32Array,
+	packs: PackedFloat32Array
+) -> void:
+	if tick <= _latest_combat_snapshot or packet.size() % COMBAT_WIDTH != 0 or score.size() != 2 or station.size() != 3 or packs.size() % 4 != 0:
 		return
 	_latest_combat_snapshot = tick
 	_combat.team_score = score
+	_abilities.station = station[0]
+	_abilities.work_ticks = station[1]
+	_abilities.fuse_end = station[2]
+	if _show_client:
+		_update_class_visuals(packs)
 	for offset in range(0, packet.size(), COMBAT_WIDTH):
 		var peer_id := packet[offset]
 		var player := get_combat(peer_id)
@@ -353,18 +382,23 @@ func _receive_combat_snapshot(tick: int, score: PackedInt32Array, packet: Packed
 		player.shots = packet[offset + 11]
 		player.hits = packet[offset + 12]
 		player.life_start = packet[offset + 13]
+		player.role = packet[offset + 14]
+		player.requested_role = packet[offset + 15]
+		player.packs_used = packet[offset + 16]
+		player.revived_life = bool(packet[offset + 17])
 		if first_snapshot or was_alive != player.is_alive():
 			CombatMatch.set_living_collision(body, player.is_alive())
 			var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
 			if visual != null:
-				visual.visible = player.is_alive()
+				var local := get_combat(multiplayer.get_unique_id())
+				visual.visible = player.is_alive() or (local != null and local.team == player.team)
 		var view := body.get_node_or_null("LocalPlayer") as LocalPlayer
 		if view != null:
-			if respawned:
+			if respawned and not player.revived_life:
 				view.reset_spawn_view(CombatMatch.spawn_yaw(_players[peer_id].spawn_index))
 			if player.shots > previous_shots:
 				view.add_recoil_kick(CombatPlayer.WEAPONS[player.active_weapon].recoil_degrees)
-			_hud.update_status(player, tick, get_team_score(0), get_team_score(1), view)
+			_hud.update_status(player, tick, get_team_score(0), get_team_score(1), view, _abilities)
 	combat_updated.emit(tick)
 
 
@@ -408,11 +442,45 @@ func _receive_snapshot(tick: int, packet: PackedFloat64Array) -> void:
 		body.restore_state(state)
 		var visual := body.get_node_or_null("RemoteVisual") as MeshInstance3D
 		if visual != null:
-			visual.scale.y = (
-				PlayerMovement.CROUCH_HEIGHT / PlayerMovement.STANDING_HEIGHT if state.crouching else 1.0
-			)
+			var height := PlayerMovement.CROUCH_HEIGHT if state.crouching else PlayerMovement.STANDING_HEIGHT
+			if not _combat_players[peer_id].is_alive():
+				height = 0.24
+			visual.scale.y = height / PlayerMovement.STANDING_HEIGHT
 			visual.position.y = PlayerMovement.STANDING_HEIGHT * visual.scale.y * 0.5
 		snapshot_received.emit(peer_id, tick, int(packet[offset + 1]), state)
+
+
+func get_station_state() -> int:
+	return _abilities.station
+
+
+func _add_marker(size: Vector3, color: Color) -> MeshInstance3D:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh.material = material
+	mesh.size = size
+	visual.mesh = mesh
+	add_child(visual)
+	return visual
+
+
+func _update_class_visuals(packs: PackedFloat32Array) -> void:
+	var station_colors: Array[Color] = [Color.SLATE_GRAY, Color.GOLD, Color.FOREST_GREEN, Color.ORANGE_RED]
+	var material := _station_visual.mesh.material as StandardMaterial3D
+	material.albedo_color = station_colors[_abilities.station]
+	var count := packs.size() / 4
+	while _pack_visuals.size() < count:
+		_pack_visuals.push_back(_add_marker(Vector3(0.38, 0.24, 0.26), Color.WHITE))
+	for index in _pack_visuals.size():
+		var visual := _pack_visuals[index]
+		visual.visible = index < count
+		if visual.visible:
+			var offset := index * 4
+			visual.position = Vector3(packs[offset], packs[offset + 1], packs[offset + 2])
+			var pack_material := visual.mesh.material as StandardMaterial3D
+			pack_material.albedo_color = CombatMatch.TEAM_COLORS[int(packs[offset + 3])]
 
 
 func disconnect_client() -> void:

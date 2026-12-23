@@ -3,7 +3,7 @@ class_name LocalPlayer
 
 signal network_input(
 	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool,
-	pitch: float, fire: bool, reload: bool, weapon: int
+	pitch: float, fire: bool, reload: bool, weapon: int, role: int, ability: bool, revive: bool
 )
 
 const EYE_RECOVERY_SPEED: float = 5.0
@@ -75,10 +75,19 @@ func _physics_process(delta: float) -> void:
 			weapon = 0
 		elif captured and Input.is_action_just_pressed(&"weapon_smg"):
 			weapon = 1
+		var role := -1
+		if captured and Input.is_action_just_pressed(&"class_soldier"):
+			role = ClassDefinition.Role.SOLDIER
+		elif captured and Input.is_action_just_pressed(&"class_medic"):
+			role = ClassDefinition.Role.MEDIC
+		elif captured and Input.is_action_just_pressed(&"class_engineer"):
+			role = ClassDefinition.Role.ENGINEER
 		network_input.emit(
 			axis, _yaw, jump, sprint, crouch, _pitch,
 			captured and Input.is_action_pressed(&"fire") and is_zero_approx(lean) and not is_leaning(),
-			captured and Input.is_action_just_pressed(&"reload"), weapon
+			captured and Input.is_action_just_pressed(&"reload"), weapon, role,
+			captured and Input.is_action_pressed(&"class_ability"),
+			captured and Input.is_action_just_pressed(&"class_revive")
 		)
 		rotation.y = angle_difference(body.rotation.y, _yaw)
 	else:

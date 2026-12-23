@@ -31,7 +31,9 @@ func _ready() -> void:
 	_reticle.hide()
 
 
-func update_status(player: CombatPlayer, tick: int, tide: int, ember: int, view: LocalPlayer) -> void:
+func update_status(
+	player: CombatPlayer, tick: int, tide: int, ember: int, view: LocalPlayer, abilities: ClassAbilities
+) -> void:
 	_view = view
 	_alive = player.is_alive()
 	if player.hits > _previous_hits:
@@ -50,6 +52,24 @@ func update_status(player: CombatPlayer, tick: int, tide: int, ember: int, view:
 		_status.text += "\nReloading"
 	elif view.is_leaning():
 		_status.text += "\nCentre your view to fire"
+	var config := player.class_config()
+	_status.text += "\n%s  |  5 Soldier / 6 Medic / 7 Engineer" % config.display_name
+	if player.requested_role != player.role:
+		_status.text += "\nNext wave: %s" % CombatPlayer.CLASSES[player.requested_role].display_name
+	match player.role:
+		ClassDefinition.Role.SOLDIER:
+			_status.text += "\n1 Rifle / 2 SMG"
+		ClassDefinition.Role.MEDIC:
+			_status.text += "\nF Health pack (%d left) / G Revive ally" % (config.health_packs - player.packs_used)
+		ClassDefinition.Role.ENGINEER:
+			var station := abilities.station
+			var actions: Array[String] = ["Build", "Repair", "Arm", "Defuse"]
+			var progress := float(abilities.work_ticks) / maxf(1, config.work_seconds * Engine.physics_ticks_per_second)
+			_status.text += "\nStation: %s" % ClassAbilities.STATION_NAMES[station]
+			if player.team == int(station == ClassAbilities.Station.ARMED):
+				_status.text += "  |  Hold F to %s (%d%%)" % [actions[station], roundi(progress * 100)]
+			if station == ClassAbilities.Station.ARMED:
+				_status.text += "  |  %.1f s" % (float(maxi(0, abilities.fuse_end - tick)) / Engine.physics_ticks_per_second)
 
 
 func _process(delta: float) -> void:
