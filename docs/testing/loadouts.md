@@ -16,4 +16,4 @@ The Breaker trades a larger magazine for a longer reload. The Spindle offers a s
 
 Echo Pulse provides one short-range impact pulse per life. Nearby opponents take reduced damage with distance and solid cover blocks the pulse. Reloading and resupply do not replenish it.
 
-Run the headless class and skirmish combat checks from the project root. For a graphical check, start a local skirmish server with `tools/run_server.sh --mode=skirmish` and connect from the menu on a desktop. Try each role near spawn, select its equipment and confirm its ammunition on the HUD. Use a matching client and server revision because combat snapshots include ammunition for the expanded catalog.
+Run `godot --headless --path . --script res://tests/integration/loadout_check.gd` from the project root after import for a loadout and pulse regression. For a graphical check, start a local skirmish server with `tools/run_server.sh --mode=skirmish` and connect from the menu on a desktop. Try each role near spawn, select its equipment and confirm its ammunition on the HUD. Use a matching client and server revision because combat snapshots include ammunition for the expanded catalog.
