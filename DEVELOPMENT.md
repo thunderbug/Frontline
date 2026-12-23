@@ -2,11 +2,12 @@
 
 ## Current phase
 
-Phase 1 — Movement prototype.
+Phase 2 — Multiplayer foundation.
 
 ## Completed
 
 - Implemented the Phase 1 movement controller and greybox course.
+- Implemented the dedicated headless ENet server and authoritative player session.
 - Renamed the project to Frontline after Phase 0 approval.
 - Created the Godot project skeleton.
 - Selected and documented Godot 4.8.
@@ -15,8 +16,8 @@ Phase 1 — Movement prototype.
 
 ## Verification
 
-Godot 4.8 was installed locally. The project import completed, and the movement regression passed. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
+Godot 4.8 was installed locally. The movement regression and two-client loopback networking test passed. An independent 12-client idle join/leave test also passed. The runtime reports an environment-level missing `libfontconfig.so.1` warning.
 
 ## Next action
 
-Run the manual movement playtest, then request Phase 1 approval.
+Review the headless server instructions and approve Phase 2 before prediction and reconciliation work begins.
