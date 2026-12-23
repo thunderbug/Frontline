@@ -1,6 +1,10 @@
 extends Node3D
 class_name LocalPlayer
 
+signal network_input(
+	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool
+)
+
 const STANDING_EYE: float = 1.60
 const CROUCH_EYE: float = 0.93
 const EYE_RECOVERY_SPEED: float = 5.0
@@ -12,6 +16,7 @@ var _pitch: float = 0.0
 var _eye_height: float = STANDING_EYE
 var _lean_offset: float = 0.0
 var _camera_query := PhysicsShapeQueryParameters3D.new()
+var network_controlled: bool = false
 @onready var body: PlayerMovement = get_parent() as PlayerMovement
 @onready var camera: Camera3D = $Camera3D
 
@@ -46,12 +51,14 @@ func _physics_process(delta: float) -> void:
 	if captured:
 		axis = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		lean = Input.get_axis(&"lean_left", &"lean_right")
-	body.simulate(
-		axis, _yaw,
-		captured and Input.is_action_just_pressed(&"jump"),
-		captured and Input.is_action_pressed(&"sprint"),
-		captured and Input.is_action_pressed(&"crouch"), delta
-	)
+	var jump := captured and Input.is_action_just_pressed(&"jump")
+	var sprint := captured and Input.is_action_pressed(&"sprint")
+	var crouch := captured and Input.is_action_pressed(&"crouch")
+	if network_controlled:
+		network_input.emit(axis, _yaw, jump, sprint, crouch)
+		rotation.y = angle_difference(body.rotation.y, _yaw)
+	else:
+		body.simulate(axis, _yaw, jump, sprint, crouch, delta)
 	update_view(lean, delta)
 
 

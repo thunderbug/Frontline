@@ -10,6 +10,7 @@ const CROUCH_HEIGHT: float = 1.12
 var stamina: float = 1.0
 var crouching: bool = false
 var sprinting: bool = false
+var _grounded: bool = false
 var _sprint_exhausted: bool = false
 var _recovery_delay: float = 0.0
 var _capsule := CapsuleShape3D.new()
@@ -39,7 +40,7 @@ func simulate(
 	elif not crouch and crouching and _has_standing_clearance():
 		_set_crouching(false)
 
-	var grounded := is_on_floor()
+	var grounded := _grounded
 	var wish := Basis(Vector3.UP, yaw) * Vector3(axis.x, 0.0, axis.y)
 	wish = wish.limit_length(1.0)
 	_update_stamina(sprint, grounded and not crouching and axis.y < -0.1, delta)
@@ -69,6 +70,34 @@ func simulate(
 	else:
 		velocity.y -= tuning.gravity * delta
 	move_and_slide()
+	_grounded = is_on_floor()
+
+
+func capture_state() -> MovementState:
+	var state := MovementState.new()
+	state.position = global_position
+	state.velocity = velocity
+	state.yaw = rotation.y
+	state.stamina = stamina
+	state.recovery_delay = _recovery_delay
+	state.grounded = _grounded
+	state.crouching = crouching
+	state.sprinting = sprinting
+	state.sprint_exhausted = _sprint_exhausted
+	return state
+
+
+func restore_state(state: MovementState) -> void:
+	global_position = state.position
+	velocity = state.velocity
+	rotation.y = state.yaw
+	stamina = state.stamina
+	_recovery_delay = state.recovery_delay
+	_grounded = state.grounded
+	sprinting = state.sprinting
+	_sprint_exhausted = state.sprint_exhausted
+	if crouching != state.crouching:
+		_set_crouching(state.crouching)
 
 
 func _set_crouching(enabled: bool) -> void:
