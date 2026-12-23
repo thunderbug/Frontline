@@ -10,6 +10,7 @@ signal connection_ended(reason: String)
 const BODY := preload("res://scenes/player/movement_body.tscn")
 const LOCAL_VIEW := preload("res://scenes/player/local_view.tscn")
 const Arena := preload("res://scripts/networking/network_arena.gd")
+const Telemetry := preload("res://scripts/networking/server_telemetry.gd")
 const SERVER_ID: int = 1
 const MAX_PLAYERS: int = 12
 const DEFAULT_PORT: int = 24580
@@ -46,15 +47,20 @@ var _local_sequence: int = 0
 var _recent_inputs: Array[NetworkInput] = []
 var _show_client: bool = false
 var _hud: CombatHud
+var _telemetry: Telemetry
 
 
-func start_server(bind_ip: String, port: int, objective_rules: ObjectiveRules = null) -> Error:
+func start_server(
+	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false
+) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
 	var result := peer.create_server(port, MAX_PLAYERS, ENET_CHANNELS)
 	if result != OK:
 		return result
 	_server = true
+	if telemetry:
+		_telemetry = Telemetry.new()
 	if objective_rules != null:
 		_round = ObjectiveRound.new()
 		_round.rules = objective_rules
@@ -297,6 +303,9 @@ func _receive_inputs(packet: PackedFloat64Array) -> void:
 func _physics_process(delta: float) -> void:
 	if not _server:
 		return
+	var started := Time.get_ticks_usec() if _telemetry != null else 0
+	var previous_phase := _round.phase if _round != null else -1
+	var previous_objective := _round.objective if _round != null else -1
 	_server_tick += 1
 	if _round != null and _round.advance(_server_tick, _has_both_teams()):
 		_reset_round()
@@ -341,6 +350,12 @@ func _physics_process(delta: float) -> void:
 	if _server_tick % SNAPSHOT_INTERVAL == 0 and not _players.is_empty():
 		_send_snapshot()
 		_send_combat_snapshot()
+	if _telemetry != null:
+		_telemetry.sample(_server_tick, Time.get_ticks_usec() - started, _players.size(), _peer.host)
+		if _round != null and (_round.phase != previous_phase or _round.objective != previous_objective):
+			_telemetry.round_changed(
+				_server_tick, _round, previous_phase, previous_objective, _combat_players, _combat.team_score
+			)
 
 
 func get_objective_round() -> ObjectiveRound:

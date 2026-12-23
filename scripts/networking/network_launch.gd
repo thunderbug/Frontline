@@ -11,6 +11,8 @@ func _launch() -> void:
 	var address := "127.0.0.1"
 	var port := NetworkSession.DEFAULT_PORT
 	var mode := "objective"
+	var rules_path := ""
+	var telemetry := false
 	var serve := args.has("--server")
 	var join := args.has("--client")
 	if serve == join:
@@ -38,14 +40,31 @@ func _launch() -> void:
 			if mode not in ["objective", "skirmish"]:
 				_fail("Mode must be objective or skirmish")
 				return
+		elif serve and argument.begins_with("--objective-rules="):
+			rules_path = argument.trim_prefix("--objective-rules=")
+			if not rules_path.begins_with("res://") or not rules_path.ends_with(".tres"):
+				_fail("Objective rules must be a res:// path to an ObjectiveRules .tres")
+				return
+		elif serve and argument == "--telemetry":
+			telemetry = true
 		elif argument not in ["--server", "--client"]:
 			_fail("Unknown network option %s" % argument)
 			return
 	session.connection_ended.connect(_fail)
 	var result: Error
 	if serve:
-		var rules := preload("res://resources/match/siltworks.tres") if mode == "objective" else null
-		result = session.start_server(address, port, rules)
+		var rules: ObjectiveRules
+		if mode == "objective":
+			rules = preload("res://resources/match/siltworks.tres")
+			if not rules_path.is_empty():
+				rules = load(rules_path) as ObjectiveRules
+				if rules == null:
+					_fail("Could not load ObjectiveRules from %s" % rules_path)
+					return
+		elif not rules_path.is_empty():
+			_fail("Objective rules require objective mode")
+			return
+		result = session.start_server(address, port, rules, telemetry)
 	else:
 		result = session.start_client(address, port, DisplayServer.get_name() != "headless")
 	if result != OK:

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ObjectiveRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/objective_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+warmup_seconds = 3.0
+round_seconds = 7.0
+result_seconds = 1.5

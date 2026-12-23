@@ -4,3 +4,10 @@
 
 [resource]
 script = ExtResource("1")
+warmup_seconds = 12.0
+round_seconds = 240.0
+result_seconds = 12.0
+build_seconds = 4.0
+arm_seconds = 3.0
+defuse_seconds = 3.5
+fuse_seconds = 14.0
