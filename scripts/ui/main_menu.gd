@@ -35,7 +35,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if _in_match and event.physical_keycode == KEY_F10:
+	if _in_match and event.physical_keycode in [KEY_ESCAPE, KEY_F10]:
 		_capturing = false
 		if _panel.visible:
 			_resume_match()
