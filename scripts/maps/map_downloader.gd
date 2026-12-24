@@ -1,6 +1,8 @@
 extends Node
 class_name MapDownloader
 
+const MapPackageScript := preload("res://scripts/maps/map_package.gd")
+
 signal completed(package: MapPackage, entry_scene: String)
 signal failed(reason: String)
 

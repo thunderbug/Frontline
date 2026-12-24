@@ -1,6 +1,7 @@
 extends RefCounted
 class_name ServerConfig
 
+const MapPackageScript := preload("res://scripts/maps/map_package.gd")
 const DEFAULT_PORT: int = 24580
 
 var hostname: String = "Frontline Server"
@@ -60,4 +61,4 @@ func package_for(map_id: String) -> MapPackage:
 	var data: Dictionary = map_packages.get(map_id, {})
 	if data.is_empty() or str(data.get("package_url", "")).is_empty():
 		return null
-	return MapPackage.from_dictionary(data)
+	return MapPackageScript.from_dictionary(data)

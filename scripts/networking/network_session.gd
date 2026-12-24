@@ -12,6 +12,7 @@ const LOCAL_VIEW := preload("res://scenes/player/local_view.tscn")
 const Arena := preload("res://scripts/networking/network_arena.gd")
 const Telemetry := preload("res://scripts/networking/server_telemetry.gd")
 const ClientMotion := preload("res://scripts/networking/client_motion.gd")
+const MapPackageScript := preload("res://scripts/maps/map_package.gd")
 const MapDownloaderScript := preload("res://scripts/maps/map_downloader.gd")
 const SERVER_ID: int = 1
 const MAX_PLAYERS: int = 12
@@ -81,7 +82,7 @@ func start_server(
 		_round = ObjectiveRound.new()
 		_round.rules = objective_rules
 	if map_package != null:
-		var map_error := map_package.validate()
+		var map_error: String = map_package.validate()
 		if not map_error.is_empty():
 			return ERR_INVALID_DATA
 		_map_package_info = map_package.to_dictionary()
@@ -217,8 +218,8 @@ func _configure_objective(enabled: bool) -> void:
 func _receive_map_manifest(manifest: Dictionary) -> void:
 	if manifest.is_empty() or not _show_client:
 		return
-	var package := MapPackage.from_dictionary(manifest)
-	var reason := package.validate()
+	var package: MapPackage = MapPackageScript.from_dictionary(manifest)
+	var reason: String = package.validate()
 	if not reason.is_empty():
 		printerr("Rejected map manifest: %s" % reason)
 		return

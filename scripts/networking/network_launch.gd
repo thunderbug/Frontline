@@ -1,6 +1,7 @@
 extends Node
 
 const CONFIG_SCRIPT := preload("res://scripts/networking/server_config.gd")
+const MapPackageScript := preload("res://scripts/maps/map_package.gd")
 
 func _ready() -> void:
 	_launch.call_deferred()
@@ -28,12 +29,12 @@ func _launch() -> void:
 	var telemetry: bool = config.telemetry
 	var bots: int = config.bots
 	var rules_path := ""
-	var map_package := MapPackage.new()
+	var map_package: MapPackage = MapPackageScript.new()
 	var map_package_configured := false
 	if serve and not config.map_rotation.is_empty():
 		var selected_map: String = config.map_rotation[0]
 		rules_path = config.map_rules.get(selected_map, "")
-		var configured_package := config.package_for(selected_map)
+		var configured_package: MapPackage = config.package_for(selected_map)
 		if configured_package != null:
 			map_package = configured_package
 			map_package_configured = true
@@ -91,7 +92,7 @@ func _launch() -> void:
 				_fail("Could not load objective rules")
 				return
 		if map_package_configured:
-			var map_error := map_package.validate()
+			var map_error: String = map_package.validate()
 			if not map_error.is_empty():
 				_fail("Invalid map package manifest: %s" % map_error)
 				return
