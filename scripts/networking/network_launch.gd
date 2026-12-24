@@ -14,6 +14,8 @@ func _launch() -> void:
 	var rules_path := ""
 	var telemetry := false
 	var bots := 0
+	var map_package := MapPackage.new()
+	var map_package_configured := false
 	var serve := args.has("--server")
 	var join := args.has("--client")
 	if serve == join:
@@ -48,6 +50,19 @@ func _launch() -> void:
 				return
 		elif serve and argument == "--telemetry":
 			telemetry = true
+		elif serve and argument.begins_with("--map-id="):
+			map_package.map_id = argument.trim_prefix("--map-id=")
+			map_package_configured = true
+		elif serve and argument.begins_with("--map-name="):
+			map_package.display_name = argument.trim_prefix("--map-name=")
+		elif serve and argument.begins_with("--map-version="):
+			map_package.version = argument.trim_prefix("--map-version=")
+		elif serve and argument.begins_with("--map-url="):
+			map_package.package_url = argument.trim_prefix("--map-url=")
+		elif serve and argument.begins_with("--map-sha256="):
+			map_package.sha256 = argument.trim_prefix("--map-sha256=")
+		elif serve and argument.begins_with("--map-entry="):
+			map_package.entry_scene = argument.trim_prefix("--map-entry=")
 		elif serve and argument.begins_with("--bots="):
 			var bot_text := argument.trim_prefix("--bots=")
 			if not bot_text.is_valid_int() or bot_text.to_int() < 0 or bot_text.to_int() > NetworkSession.MAX_PLAYERS:
@@ -71,7 +86,12 @@ func _launch() -> void:
 		elif not rules_path.is_empty():
 			_fail("Objective rules require objective mode")
 			return
-		result = session.start_server(address, port, rules, telemetry, bots)
+		if map_package_configured:
+			var map_error := map_package.validate()
+			if not map_error.is_empty():
+				_fail("Invalid map package manifest: %s" % map_error)
+				return
+		result = session.start_server(address, port, rules, telemetry, bots, map_package if map_package_configured else null)
 	else:
 		if DisplayServer.get_name() != "headless":
 			var settings := preload("res://scripts/ui/client_settings.gd").new()

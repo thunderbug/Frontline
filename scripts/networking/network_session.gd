@@ -12,6 +12,7 @@ const LOCAL_VIEW := preload("res://scenes/player/local_view.tscn")
 const Arena := preload("res://scripts/networking/network_arena.gd")
 const Telemetry := preload("res://scripts/networking/server_telemetry.gd")
 const ClientMotion := preload("res://scripts/networking/client_motion.gd")
+const MapDownloaderScript := preload("res://scripts/maps/map_downloader.gd")
 const SERVER_ID: int = 1
 const MAX_PLAYERS: int = 12
 const DEFAULT_PORT: int = 24580
@@ -59,11 +60,13 @@ var _recent_inputs: Array[NetworkInput] = []
 var _show_client: bool = false
 var _hud: CombatHud
 var _telemetry: Telemetry
+var _map_package_info: Dictionary = {}
+var _map_downloader: MapDownloader
 
 
 func start_server(
 	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false,
-	bots: int = 0
+	bots: int = 0, map_package: MapPackage = null
 ) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
@@ -77,6 +80,11 @@ func start_server(
 	if objective_rules != null:
 		_round = ObjectiveRound.new()
 		_round.rules = objective_rules
+	if map_package != null:
+		var map_error := map_package.validate()
+		if not map_error.is_empty():
+			return ERR_INVALID_DATA
+		_map_package_info = map_package.to_dictionary()
 	_add_arena()
 	_add_bots(bots)
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -184,6 +192,7 @@ func _announce_join(peer_id: int) -> void:
 	if not _players.has(peer_id):
 		return
 	_configure_objective.rpc_id(peer_id, _round != null)
+	_receive_map_manifest.rpc_id(peer_id, _map_package_info)
 	for other_id: int in _players:
 		if other_id != peer_id:
 			if other_id > 0:
@@ -202,6 +211,27 @@ func _configure_objective(enabled: bool) -> void:
 	if enabled:
 		_round = ObjectiveRound.new()
 	_add_arena()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_map_manifest(manifest: Dictionary) -> void:
+	if manifest.is_empty() or not _show_client:
+		return
+	var package := MapPackage.from_dictionary(manifest)
+	var reason := package.validate()
+	if not reason.is_empty():
+		printerr("Rejected map manifest: %s" % reason)
+		return
+	print("Server map: %s %s" % [package.display_name, package.version])
+	_map_downloader = MapDownloaderScript.new()
+	_map_downloader.completed.connect(_on_map_downloaded)
+	_map_downloader.failed.connect(func(message: String) -> void: printerr(message))
+	add_child(_map_downloader)
+	_map_downloader.download(package)
+
+
+func _on_map_downloaded(package: MapPackage, entry_scene: String) -> void:
+	print("Map package ready: %s (%s)" % [package.display_name, entry_scene])
 
 
 func _add_player(peer_id: int, spawn: Vector3, index: int) -> PlayerSlot:
