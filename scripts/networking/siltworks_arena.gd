@@ -23,19 +23,19 @@ var _objective: int = -1
 func _ready() -> void:
 	# Two raised yards and two routes around a channel deeper than a normal jump.
 	for side in [-1, 1]:
-		_add_block(Vector3(0, -0.5, side * 14), Vector3(34, 1, 20), DECK)
-		_add_block(Vector3(0, 2, side * 24), Vector3(34, 4, 0.5), STONE)
-		_add_block(Vector3(side * 17, 0, 0), Vector3(0.5, 8, 48), STONE)
-		_add_block(Vector3(side * 13, -0.45, 0), Vector3(3.6, 0.9, 8.3), STEEL)
-		_add_block(Vector3(side * 14.5, 0.65, 0), Vector3(0.4, 1.3, 8.3), STONE)
-		_add_block(Vector3(side * 7.7, 1.1, side * 7), Vector3(5, 2.2, 1.4), STEEL)
-		_add_block(Vector3(-side * 8, 1.1, side * 13), Vector3(1.2, 2.2, 5), STEEL)
-		_add_block(Vector3(side * 4.8, 1.3, side * 17), Vector3(4.6, 2.6, 1.1), STONE)
-		_add_block(Vector3(0, 1.45, side * 19.2), Vector3(16, 2.9, 0.65), STONE)
-		_add_block(Vector3(-side * 10.8, 0.65, side * 18), Vector3(3, 1.3, 1.6), STEEL)
-	_add_block(Vector3(0, -3.4, 0), Vector3(34, 1, 8), FILL)
-	_bridge = _add_block(Vector3(0, -0.23, 0), Vector3(3.5, 0.46, 8.3), GOLD)
-	_target = _add_block(Vector3(0, 1.2, -14.35), Vector3(2.4, 2.4, 1.4), STEEL)
+		_add_block(Vector3(0, -0.5, side * 14), Vector3(34, 1, 20), DECK, "concrete")
+		_add_block(Vector3(0, 2, side * 24), Vector3(34, 4, 0.5), STONE, "factory_brick")
+		_add_block(Vector3(side * 17, 0, 0), Vector3(0.5, 8, 48), STONE, "concrete")
+		_add_block(Vector3(side * 13, -0.45, 0), Vector3(3.6, 0.9, 8.3), STEEL, "metal_plates")
+		_add_block(Vector3(side * 14.5, 0.65, 0), Vector3(0.4, 1.3, 8.3), STONE, "concrete")
+		_add_block(Vector3(side * 7.7, 1.1, side * 7), Vector3(5, 2.2, 1.4), STEEL, "metal_plates")
+		_add_block(Vector3(-side * 8, 1.1, side * 13), Vector3(1.2, 2.2, 5), STEEL, "metal_plates")
+		_add_block(Vector3(side * 4.8, 1.3, side * 17), Vector3(4.6, 2.6, 1.1), STONE, "brick_wall")
+		_add_block(Vector3(0, 1.45, side * 19.2), Vector3(16, 2.9, 0.65), STONE, "concrete")
+		_add_block(Vector3(-side * 10.8, 0.65, side * 18), Vector3(3, 1.3, 1.6), STEEL, "metal_plates")
+	_add_block(Vector3(0, -3.4, 0), Vector3(34, 1, 8), FILL, "concrete")
+	_bridge = _add_block(Vector3(0, -0.23, 0), Vector3(3.5, 0.46, 8.3), GOLD, "metal_plates")
+	_target = _add_block(Vector3(0, 1.2, -14.35), Vector3(2.4, 2.4, 1.4), STEEL, "metal_plates")
 	_add_siltworks_detail()
 	if show_geometry:
 		_add_marker(ObjectiveRound.BUILD_POINT, "BRIDGE CONTROL", GOLD)
@@ -111,7 +111,7 @@ func _add_siltworks_detail() -> void:
 	bridge_frame.name = "BridgeConstructionFrame"
 	add_child(bridge_frame)
 	for side in [-1, 1]:
-		_add_visual_box(Vector3(side * 1.56, 0.76, 0), Vector3(0.18, 1.52, 8.5), STEEL, bridge_frame)
+		_add_visual_box(Vector3(side * 1.56, 0.76, 0), Vector3(0.18, 1.52, 8.5), STEEL, bridge_frame, "metal_plates")
 		_add_visual_box(Vector3(side * 1.38, 0.08, 0), Vector3(0.12, 0.16, 8.5), SW_PAINT, bridge_frame)
 	for z in [-3.6, -1.2, 1.2, 3.6]:
 		if show_geometry:
@@ -124,7 +124,7 @@ func _add_siltworks_detail() -> void:
 	_relay_detail = Node3D.new()
 	_relay_detail.name = "RelayPresentation"
 	add_child(_relay_detail)
-	_add_visual_box(Vector3(0, 1.35, -13.6), Vector3(1.35, 0.72, 0.34), STEEL, _relay_detail)
+	_add_visual_box(Vector3(0, 1.35, -13.6), Vector3(1.35, 0.72, 0.34), STEEL, _relay_detail, "metal_plates")
 	_add_visual_box(Vector3(0, 1.74, -13.72), Vector3(0.92, 0.08, 0.08), GOLD, _relay_detail)
 	_add_visual_box(Vector3(-1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
 	_add_visual_box(Vector3(1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
@@ -135,10 +135,10 @@ func _add_siltworks_detail() -> void:
 	# Original industrial dressing gives the approaches cover and a clear visual language.
 	for z in [-9.0, -5.0, 7.0, 11.0]:
 		for side in [-1, 1]:
-			_add_block(Vector3(side * 8.7, 0.6, z), Vector3(2.6, 1.2, 1.0), SW_WOOD)
-			_add_visual_box(Vector3(side * 8.7, 1.25, z), Vector3(2.72, 0.10, 1.12), STEEL)
+			_add_block(Vector3(side * 8.7, 0.6, z), Vector3(2.6, 1.2, 1.0), SW_WOOD, "wood")
+			_add_visual_box(Vector3(side * 8.7, 1.25, z), Vector3(2.72, 0.10, 1.12), STEEL, null, "metal_plates")
 	for side in [-1, 1]:
-		_add_block(Vector3(side * 11.4, 1.5, 4.0), Vector3(1.3, 3.0, 3.0), STONE)
+		_add_block(Vector3(side * 11.4, 1.5, 4.0), Vector3(1.3, 3.0, 3.0), STONE, "concrete")
 		_add_visual_box(Vector3(side * 11.4, 3.04, 4.0), Vector3(1.42, 0.12, 3.1), SW_PAINT)
 	_add_visual_box(Vector3(0, -0.01, 4.55), Vector3(2.8, 0.04, 0.18), SW_WARNING)
 

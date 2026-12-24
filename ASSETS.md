@@ -32,4 +32,17 @@ The weapon geometry, Siltworks greybox, HUD, faction rosters and palettes are or
 
 ## Map presentation
 
-The detailed Siltworks waterfront and skirmish-yard presentation pass is original Frontline work created in GDScript with Godot primitive meshes and `StandardMaterial3D` colours. It contains no external map geometry, textures, sounds or trademarks. The construction frame, dock dressing, relay console, warning markings and lighting setup are generated at runtime by `scripts/networking/network_arena.gd` and `scripts/networking/siltworks_arena.gd`.
+The detailed Siltworks waterfront and skirmish-yard presentation pass is original Frontline work created in GDScript with Godot primitive meshes and `StandardMaterial3D` materials. It contains no external map geometry, sounds or trademarks; the CC0 surface textures used by those meshes are listed below. The construction frame, dock dressing, relay console, warning markings and lighting setup are generated at runtime by `scripts/networking/network_arena.gd` and `scripts/networking/siltworks_arena.gd`.
+
+### CC0 PBR map materials
+
+These materials were downloaded on 24 December 2026 from their official source pages. All are used as 1K JPG PBR maps for the broad-desktop 1080p/60 FPS target. Files were renamed for Frontline and are used without source modifications.
+
+| Asset | Creator/source | Licence and URL | Project files | Checksums |
+|---|---|---|---|---|
+| Factory Brick | Rob Tuytel / Poly Haven | CC0 — https://polyhaven.com/a/factory_brick | `resources/art/maps/map_factory_brick_diff.jpg`, `map_factory_brick_nor_gl.jpg`, `map_factory_brick_rough.jpg` | `bc502c7667ac15f641c57e18bd725cce`, `fba45dbffac876040ceadfcf82207f68`, `a659f07dfcfcd1e6cbda12398020a59e` |
+| Concrete | Rob Tuytel / Poly Haven | CC0 — https://polyhaven.com/a/concrete | `resources/art/maps/map_concrete_diff.jpg`, `map_concrete_nor_gl.jpg`, `map_concrete_rough.jpg` | `795b1fbb460fb38d29c5859ff2c4b5d4`, `17d4bd534e153db3ff469fdfc4484355`, `2e491629157a6d2a2c915d2b2753798c` |
+| Brick Wall 02 | Dimitrios Savva / Poly Haven | CC0 — https://polyhaven.com/a/brick_wall_02 | `resources/art/maps/map_brick_wall_diff.jpg`, `map_brick_wall_nor_gl.jpg`, `map_brick_wall_rough.jpg` | `d4c28c3edba875937e01d635a470b5c1`, `9fbe3b878365729ddd54c3510f8e6ec6`, `d1a41d2cf18ac9c8562ebac2706dee77` |
+| Metal Plates 001 | ambientCG / StruffelProductions | CC0 — https://ambientcg.com/view?id=MetalPlates001 | `resources/art/maps/map_metal_plates_color.jpg`, `map_metal_plates_normal.jpg`, `map_metal_plates_roughness.jpg`, `map_metal_plates_metalness.jpg` | `4bb3ef03733438d28060ca391b3be4c4`, `71335592a752621f53342eb1f541784e`, `2e92ea96e9a8ba757d807708e32482c4`, `bcb56e7e3a9c62d833afc14f29dbd1b0` |
+
+The original page licences permit commercial use and redistribution. Frontline still records the source, licence, download resolution and checksums so the release can be audited or rebuilt.

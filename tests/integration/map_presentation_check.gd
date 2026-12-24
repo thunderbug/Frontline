@@ -27,6 +27,11 @@ func _run() -> void:
 	_check(arena.get_node("RelayPresentation").visible, "Relay remains visible while armed")
 	arena.update_objective(ObjectiveRound.Objective.DESTROYED, 0, 1)
 	_check(not arena.get_node("RelayPresentation").visible, "Relay presentation hides after detonation")
+	var practice := preload("res://scripts/networking/network_arena.gd").new()
+	practice.show_geometry = true
+	root.add_child(practice)
+	await process_frame
+	_check(_has_pbr_mesh(practice), "Skirmish presentation uses imported PBR materials")
 	if not _failed:
 		print("PASS: Siltworks visual presentation and objective state transitions")
 	quit(1 if _failed else 0)
@@ -35,6 +40,19 @@ func _run() -> void:
 func _has_bridge(arena: SiltworksArena) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(Vector3(0, 1, 0), Vector3(0, -1, 0), CombatMatch.WORLD_LAYER)
 	return not arena.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _has_pbr_mesh(root_node: Node) -> bool:
+	for child in root_node.get_children():
+		if child is MeshInstance3D:
+			var material := child.get_active_material(0) as StandardMaterial3D
+			if material != null and material.albedo_texture != null and material.normal_enabled \
+				and material.normal_texture != null and material.roughness_texture != null:
+				_check(material.albedo_texture.get_image().has_mipmaps(), "Imported PBR albedo has mipmaps")
+				return true
+		if _has_pbr_mesh(child):
+			return true
+	return false
 
 
 func _check(passed: bool, description: String) -> void:

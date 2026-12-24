@@ -14,6 +14,7 @@ Phase 7 — Art, animation and audio — map presentation/objective polish in ow
 - Added server telemetry and 6/12-client load checks for balance work.
 - Added the initial procedural faction palette and HUD presentation pass.
 - Upgraded the Siltworks and skirmish environments with original industrial map dressing, lighting and materials. Siltworks now presents staged bridge construction and a visible relay console/charge state while retaining server-authoritative objective transitions.
+- Added CC0 near-realistic PBR map materials from Poly Haven and ambientCG. Client-side presentation now uses triplanar concrete, factory brick, brick wall, metal plate and wood surfaces with normal, roughness and metalness maps; headless collision geometry is unchanged.
 - Set Siltworks in fictional Western Europe in 1944. Added Breakwater Section on the Allied side and Ironbank Detachment on the Axis side, with five original character models and names per faction.
 - Added client prediction, server reconciliation and remote-player interpolation.
 - Added desktop connection menu, persistent settings and Linux client/server build presets.
@@ -26,8 +27,8 @@ Phase 7 — Art, animation and audio — map presentation/objective polish in ow
 
 ## Verification
 
-Godot 4.8 was run from `tools/godot/Godot_v4.8-stable_linux.x86_64`. The editor import check, objective regression, class regression, map-presentation smoke test and two-client network smoke test pass. The runtime reports an environment-level missing `libfontconfig.so.1` warning and stale audio `.import` reimport messages. PowerShell is unavailable in this environment, so the Windows map-package command was not tested here.
+Godot 4.8 was run from `tools/godot/Godot_v4.8-stable_linux.x86_64`. The editor import check, objective regression, class regression, textured map-presentation smoke test and two-client network smoke test pass. The runtime reports an environment-level missing `libfontconfig.so.1` warning and stale audio `.import` reimport messages. PowerShell is unavailable in this environment, so the Windows map-package command was not tested here. A graphical desktop review is still required for final realism and performance judgement.
 
 ## Next action
 
-Review Siltworks and skirmish visually in a graphical match, especially route readability, bridge staging, relay visibility and cover. Windows package creation remains an owner-side verification item.
+Review Siltworks and skirmish visually in a graphical match, especially material scale, texture repetition, route readability, bridge staging, relay visibility and frame time. Windows package creation remains an owner-side verification item.
