@@ -414,7 +414,7 @@ func _physics_process(delta: float) -> void:
 			_abilities.handle(peer_id, command, spawn, _server_tick, _bodies, _combat_players, _round)
 	_abilities.advance(_server_tick, _bodies, _combat_players)
 	if _objective_arena != null:
-		_objective_arena.update_objective(_round.objective)
+		_objective_arena.update_objective(_round.objective, _round.progress, _round.needed_work())
 	for peer_id: int in _players:
 		var body := _bodies[peer_id]
 		if body.collision_layer != 0 and not _combat_players[peer_id].is_alive():
@@ -463,7 +463,7 @@ func _reset_round() -> void:
 		player.shots = 0
 		player.hits = 0
 		_respawn_player(_players[peer_id], player)
-	_objective_arena.update_objective(_round.objective)
+	_objective_arena.update_objective(_round.objective, _round.progress, _round.needed_work())
 
 
 func _respawn_player(slot: PlayerSlot, player: CombatPlayer) -> void:
@@ -582,7 +582,7 @@ func _receive_combat_snapshot(
 	_abilities.fuse_end = station[2]
 	if _round != null and objective.size() == ObjectiveRound.WIDTH:
 		_round.apply_packet(objective)
-		_objective_arena.update_objective(_round.objective)
+		_objective_arena.update_objective(_round.objective, _round.progress, _round.needed_work())
 	if _show_client:
 		_update_class_visuals(packs)
 	_update_scout_sighting(sighting)

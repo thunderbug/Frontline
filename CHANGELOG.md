@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Upgraded the Siltworks and skirmish environments with original industrial geometry, materials, lighting, cover dressing and objective presentation. Bridge construction now reveals staged deck sections while progress advances; the relay shows its planted charge and alarm state.
+
 - Gave Breakwater and Ironbank separate infantry models, uniforms and first-person arms.
 - Added positional gunfire, footsteps and reload sounds, seven reload profiles and an optional per-weapon hand capture importer.
 

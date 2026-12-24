@@ -1,7 +1,7 @@
 {
   "map_id": "siltworks",
   "display_name": "Siltworks",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry_scene": "res://scenes/networking/network_session.tscn",
   "objective": "Build the bridge, arm the relay core and protect the charge before the deadline.",
   "teams": ["Breakwater", "Ironbank"]

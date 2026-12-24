@@ -3,14 +3,20 @@ class_name SiltworksArena
 
 const DECK := Color(0.35, 0.39, 0.39)
 const STONE := Color(0.48, 0.52, 0.54)
-const STEEL := Color(0.30, 0.37, 0.41)
 const GOLD := Color(0.93, 0.69, 0.22)
 const FILL := Color(0.14, 0.32, 0.38)
+const SW_PAINT := Color(0.26, 0.38, 0.38)
+const SW_WOOD := Color(0.34, 0.24, 0.16)
+const SW_WARNING := Color(0.83, 0.47, 0.16)
 const FALL_Y: float = -2.0
 
 var _bridge: StaticBody3D
 var _target: StaticBody3D
 var _target_light: MeshInstance3D
+var _bridge_segments: Array[MeshInstance3D] = []
+var _relay_detail: Node3D
+var _charge: MeshInstance3D
+var _alarm_light: MeshInstance3D
 var _objective: int = -1
 
 
@@ -30,6 +36,7 @@ func _ready() -> void:
 	_add_block(Vector3(0, -3.4, 0), Vector3(34, 1, 8), FILL)
 	_bridge = _add_block(Vector3(0, -0.23, 0), Vector3(3.5, 0.46, 8.3), GOLD)
 	_target = _add_block(Vector3(0, 1.2, -14.35), Vector3(2.4, 2.4, 1.4), STEEL)
+	_add_siltworks_detail()
 	if show_geometry:
 		_add_marker(ObjectiveRound.BUILD_POINT, "BRIDGE CONTROL", GOLD)
 		_target_light = _add_marker(ObjectiveRound.ARM_POINT, "RELAY CORE", GOLD)
@@ -39,7 +46,7 @@ func _ready() -> void:
 		_add_label(Vector3(0, 3.2, -23.65), "%s  /  DEFEND" % defenders.display_name.to_upper(), defenders.marker_color)
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-58, -35, 0)
-		sun.light_energy = 0.95
+		sun.light_energy = 1.0
 		sun.shadow_enabled = true
 		sun.directional_shadow_max_distance = 42.0
 		add_child(sun)
@@ -50,9 +57,13 @@ func _ready() -> void:
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		environment.ambient_light_color = Color(0.78, 0.84, 0.94)
 		environment.ambient_light_energy = 0.65
+		environment.fog_enabled = true
+		environment.fog_light_color = Color(0.48, 0.57, 0.60)
+		environment.fog_light_energy = 0.3
+		environment.fog_density = 0.004
 		world.environment = environment
 		add_child(world)
-	update_objective(ObjectiveRound.Objective.BRIDGE)
+	update_objective(ObjectiveRound.Objective.BRIDGE, 0, 1)
 
 
 static func spawn_for(index: int) -> Vector3:
@@ -61,19 +72,75 @@ static func spawn_for(index: int) -> Vector3:
 	return spawn
 
 
-func update_objective(state: int) -> void:
-	if _objective == state:
-		return
-	_objective = state
+func update_objective(state: int, progress: int = 0, needed: int = 1) -> void:
+	var state_changed := _objective != state
+	if state_changed:
+		_objective = state
+	_update_objective_presentation(state, progress, needed, state_changed)
+
+
+func _update_objective_presentation(state: int, progress: int, needed: int, state_changed: bool) -> void:
 	var bridge_ready := state != ObjectiveRound.Objective.BRIDGE
-	_bridge.get_child(0).set_deferred("disabled", not bridge_ready)
-	_bridge.visible = bridge_ready
+	if state_changed:
+		_bridge.get_child(0).set_deferred("disabled", not bridge_ready)
+		_bridge.visible = bridge_ready
+	var ratio := clampf(float(progress) / float(maxi(1, needed)), 0.0, 1.0)
+	for index in _bridge_segments.size():
+		_bridge_segments[index].visible = bridge_ready or ratio >= float(index + 1) / _bridge_segments.size()
 	var destroyed := state == ObjectiveRound.Objective.DESTROYED
-	_target.get_child(0).set_deferred("disabled", destroyed)
-	_target.visible = not destroyed
+	if state_changed:
+		_target.get_child(0).set_deferred("disabled", destroyed)
+		_target.visible = not destroyed
+		if _relay_detail != null:
+			_relay_detail.visible = not destroyed
+		if _charge != null:
+			_charge.visible = state == ObjectiveRound.Objective.ARMED
+		if _alarm_light != null:
+			_alarm_light.visible = state == ObjectiveRound.Objective.ARMED
 	if _target_light != null:
 		_target_light.visible = not destroyed
-		_target_light.material_override.albedo_color = Color.ORANGE_RED if state == ObjectiveRound.Objective.ARMED else GOLD
+		var light_color := Color.ORANGE_RED if state == ObjectiveRound.Objective.ARMED else GOLD
+		_target_light.material_override.albedo_color = light_color
+		_target_light.material_override.emission = light_color
+
+
+func _add_siltworks_detail() -> void:
+	# Structural collision stays simple for the dedicated server. These visual pieces
+	# are created only for graphical clients.
+	var bridge_frame := Node3D.new()
+	bridge_frame.name = "BridgeConstructionFrame"
+	add_child(bridge_frame)
+	for side in [-1, 1]:
+		_add_visual_box(Vector3(side * 1.56, 0.76, 0), Vector3(0.18, 1.52, 8.5), STEEL, bridge_frame)
+		_add_visual_box(Vector3(side * 1.38, 0.08, 0), Vector3(0.12, 0.16, 8.5), SW_PAINT, bridge_frame)
+	for z in [-3.6, -1.2, 1.2, 3.6]:
+		if show_geometry:
+			_bridge_segments.append(_add_visual_box(Vector3(0, 0.08, z), Vector3(3.35, 0.22, 1.35), GOLD, bridge_frame))
+		_add_visual_box(Vector3(0, 0.25, z), Vector3(3.0, 0.10, 0.10), SW_WARNING, bridge_frame)
+	for side in [-1, 1]:
+		_add_visual_box(Vector3(side * 2.15, 0.6, 0), Vector3(0.38, 1.2, 1.0), STONE)
+		_add_visual_box(Vector3(side * 2.15, 1.25, 0), Vector3(0.48, 0.08, 1.1), SW_WARNING)
+
+	_relay_detail = Node3D.new()
+	_relay_detail.name = "RelayPresentation"
+	add_child(_relay_detail)
+	_add_visual_box(Vector3(0, 1.35, -13.6), Vector3(1.35, 0.72, 0.34), STEEL, _relay_detail)
+	_add_visual_box(Vector3(0, 1.74, -13.72), Vector3(0.92, 0.08, 0.08), GOLD, _relay_detail)
+	_add_visual_box(Vector3(-1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
+	_add_visual_box(Vector3(1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
+	_add_visual_box(Vector3(0, 2.55, -15.1), Vector3(5.5, 0.18, 0.32), SW_PAINT, _relay_detail)
+	_charge = _add_visual_box(Vector3(0, 1.78, -13.32), Vector3(0.42, 0.55, 0.22), SW_WARNING, _relay_detail)
+	_alarm_light = _add_visual_box(Vector3(0, 2.12, -13.12), Vector3(0.18, 0.18, 0.18), GOLD, _relay_detail)
+
+	# Original industrial dressing gives the approaches cover and a clear visual language.
+	for z in [-9.0, -5.0, 7.0, 11.0]:
+		for side in [-1, 1]:
+			_add_block(Vector3(side * 8.7, 0.6, z), Vector3(2.6, 1.2, 1.0), SW_WOOD)
+			_add_visual_box(Vector3(side * 8.7, 1.25, z), Vector3(2.72, 0.10, 1.12), STEEL)
+	for side in [-1, 1]:
+		_add_block(Vector3(side * 11.4, 1.5, 4.0), Vector3(1.3, 3.0, 3.0), STONE)
+		_add_visual_box(Vector3(side * 11.4, 3.04, 4.0), Vector3(1.42, 0.12, 3.1), SW_PAINT)
+	_add_visual_box(Vector3(0, -0.01, 4.55), Vector3(2.8, 0.04, 0.18), SW_WARNING)
 
 
 func _add_marker(at: Vector3, title: String, color: Color) -> MeshInstance3D:
@@ -83,6 +150,9 @@ func _add_marker(at: Vector3, title: String, color: Color) -> MeshInstance3D:
 	block.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 1.4
 	block.material_override = material
 	block.position = at
 	add_child(block)

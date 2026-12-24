@@ -29,3 +29,7 @@ The eight mono WAVs in `resources/audio` are trimmed, normalized effects generat
 The weapon finishes use Poly Haven's CC0 [Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood) and [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) in 2K JPG format. The diffuse, OpenGL normal and roughness textures are in `resources/art/wood_*.jpg` and `resources/art/metal_*.jpg`.
 
 The weapon geometry, Siltworks greybox, HUD, faction rosters and palettes are original Frontline work. Run `godot --headless --path . --script res://tools/bake_models.gd` to rebuild the original mesh profiles and 1024 x 1024 procedural height maps. This does not rebuild the imported infantry or Poly Haven maps.
+
+## Map presentation
+
+The detailed Siltworks waterfront and skirmish-yard presentation pass is original Frontline work created in GDScript with Godot primitive meshes and `StandardMaterial3D` colours. It contains no external map geometry, textures, sounds or trademarks. The construction frame, dock dressing, relay console, warning markings and lighting setup are generated at runtime by `scripts/networking/network_arena.gd` and `scripts/networking/siltworks_arena.gd`.
