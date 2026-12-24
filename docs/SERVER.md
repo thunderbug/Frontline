@@ -16,6 +16,8 @@ From the project directory:
 tools/run_server.sh --bind=0.0.0.0 --port=24580
 ```
 
+For persistent settings, copy `server.cfg.example` to `server.cfg` and run `tools/run_server.sh --config=res://server.cfg`. The file controls the hostname, bind address, port, mode, bots, telemetry and map rotation. Explicit command-line options override file values. The current production geometry is Siltworks, so additional rotation entries must have matching server-side objective scenes before they can be used in a live rotation.
+
 The default bind address is `127.0.0.1`. Open UDP port `24580` on the host firewall when accepting remote clients.
 
 ## Connect a client

@@ -1,0 +1,18 @@
+[server]
+hostname="Frontline Siltworks Server"
+bind="0.0.0.0"
+port=24580
+mode="objective"
+bots=4
+telemetry=false
+
+[maps]
+rotation="siltworks"
+
+[map.siltworks]
+name="Siltworks"
+version="1.0.0"
+rules="res://resources/match/siltworks.tres"
+download_url=""
+sha256=""
+entry_scene="res://scenes/networking/network_session.tscn"
