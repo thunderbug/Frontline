@@ -47,7 +47,7 @@ Map geometry and presentation are in `scripts/networking/network_arena.gd` and `
 
 ## Git commits
 
-Pending commit.
+- `00a68c3 feat: upgrade map presentation and objective visuals`
 
 ## Models and tools used
 
