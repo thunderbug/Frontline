@@ -3,6 +3,9 @@ class_name FactionCharacter
 
 const Parts := preload("res://scripts/art/model_parts.gd")
 
+const Capture := preload("res://scripts/art/capture.gd")
+const Infantry := preload("res://scripts/art/infantry.gd")
+var _soldier: Infantry
 var _team: int = -1
 var _role: int = -1
 var _left_leg: Node3D
@@ -31,70 +34,46 @@ func configure(team: int, role: int) -> void:
 	add_child(_weapon)
 
 	var faction := CombatMatch.FACTIONS[team]
-	var coat := Parts.textured(faction.uniform_color.lightened(0.06), Vector3.ONE * 3)
 	var steel := Parts.material(faction.helmet_color, 0.52, 0.24)
 	var stripe := _cloth(faction.marker_color)
 	var leather := Parts.textured(Color("#694932"), Vector3.ONE * 2, 0.57, "hide")
-	var canvas := _cloth(Color("#a2916b"))
-	var skin := _cloth(faction.complexions[role])
-	skin.vertex_color_use_as_albedo = true
-	coat.vertex_color_use_as_albedo = true
-	var tunic := Parts.part(self, preload("res://resources/art/tunic.res"), Vector3.ZERO, coat)
-	tunic.scale.x = 1.035 if role == ClassDefinition.Role.SOLDIER else 0.99
-	Parts.profile(self, Vector3.ZERO, [Vector3(0.20, 0.95, 0.14), Vector3(0.196, 1.015, 0.137)], leather)
-	_box(self, Vector3(0.073, 0.05, 0.016), Vector3(0, 0.98, -0.14), steel)
-	for side in [-1.0, 1.0]:
-		Parts.oval(self, Vector3(side * 0.218, 1.32, 0), Vector3(0.177, 0.174, 0.18), coat)
-		_strap(Vector3(side * 0.137, 1.386, -0.077), Vector3(side * 0.107, 1.26, -0.14), leather)
-		_strap(Vector3(side * 0.107, 1.26, -0.14), Vector3(side * 0.098, 0.99, -0.123), leather)
-		_strap(Vector3(side * 0.133, 1.386, 0.082), Vector3(side * 0.071, 1.266, 0.142), leather)
-		_strap(Vector3(side * 0.071, 1.266, 0.142), Vector3(-side * 0.102, 0.99, 0.141), leather)
-		_box(self, Vector3(0.048, 0.033, 0.012), Vector3(side * 0.104, 1.212, -0.145), steel)
-	for i in 4:
-		Parts.oval(self, Vector3(0, 1.31 - i * 0.075, -0.14), Vector3(0.017, 0.017, 0.012), steel)
+	var canvas := Parts.textured(Color("#908263"), Vector3.ONE * 3.2)
+	var lining := Parts.textured(faction.uniform_color.darkened(0.28), Vector3.ONE * 3.2)
+	_soldier = Infantry.new()
+	add_child(_soldier)
+	_soldier.configure(team,role)
 	_arms.clear()
-	for side in [-1, 1]:
-		var upper := _sleeve(self, 0.35, coat, stripe)
-		var lower := _sleeve(upper, 0.365, coat)
-		lower.name = "Forearm"
-		var palm := Node3D.new()
-		palm.name = "Hand"
-		lower.add_child(palm)
-		_glove(palm, Vector3.ZERO, leather, skin)
+	for i in 2:
+		var upper := Node3D.new()
+		add_child(upper)
+		Parts.oval(upper,Vector3.UP*0.161,Vector3(0.125,0.392,0.126),lining)
+		var forearm := Node3D.new()
+		forearm.name = "Lining"
+		upper.add_child(forearm)
+		Parts.oval(forearm,Vector3.UP*0.15,Vector3(0.092,0.333,0.092),lining)
 		_arms.append(upper)
 	_pose_arms()
-	_left_leg = _leg(-0.105, coat, leather)
-	_right_leg = _leg(0.105, coat, leather)
-
-	var dark := _cloth(Color("#302822"))
-	Parts.rod(self, Vector3(0, 1.38, 0), Vector3(0, 1.51, 0), 0.073, skin)
-	Parts.rod(self, Vector3(0, 1.38, 0), Vector3(0, 1.445, 0), 0.095, coat)
-	var head := Parts.part(self, preload("res://resources/art/head.res"), Vector3(0, 1.55, -0.024), skin)
-	head.scale.x = 1.0 + 0.023 * (role - 2)
-	var lips := _cloth(faction.complexions[role].darkened(0.34))
-	Parts.oval(self, Vector3(0, 1.495, -0.124), Vector3(0.043, 0.008, 0.009), lips)
-	var eye := _cloth(Color("#c6b8a3"))
-	for side in [-1.0, 1.0]:
-		Parts.oval(self, Vector3(side * 0.084, 1.546, -0.017), Vector3(0.025, 0.052, 0.033), skin)
-		Parts.oval(self, Vector3(side * 0.034, 1.56, -0.108), Vector3(0.027, 0.009, 0.011), eye)
-		Parts.oval(self, Vector3(side * 0.034, 1.56, -0.113), Vector3(0.01, 0.01, 0.006), dark)
-		Parts.rod(self, Vector3(side * 0.02, 1.573, -0.126), Vector3(side * 0.056, 1.579, -0.1), 0.005, dark)
-		Parts.rod(self, Vector3(side * 0.096, 1.621, -0.04), Vector3(side * 0.04, 1.446, -0.094), 0.008, leather)
-		Parts.rod(self, Vector3(side * 0.04, 1.446, -0.094), Vector3(0, 1.441, -0.109), 0.008, leather)
-	var helmet := Parts.part(self, preload("res://resources/art/helmet.res"), Vector3(0, 1.608, -0.016), steel)
-	helmet.scale = Vector3(1.0, 1.0, 1.0) if team == 0 else Vector3(0.92, 1.08, 0.94)
-	Parts.profile(helmet, Vector3.ZERO, [
-		Vector3(0.125, 0.022, 0.144), Vector3(0.123, 0.041, 0.14)
-	], coat)
-	for side in [-1.0, 1.0]:
-		Parts.oval(helmet, Vector3(side * 0.122, 0.031, -0.024), Vector3(0.012, 0.015, 0.015), leather)
+	_left_leg = _leg(-0.105)
+	_right_leg = _leg(0.105)
+	for side in [-1,1]:
+		Parts.oval(self, Vector3(side*0.151,1.07,0), Vector3(0.094,0.365,0.188), lining)
+		Parts.oval(self, Vector3(side*0.184,0.967,0.028), Vector3(0.103,0.203,0.184), leather)
+		Parts.rod(self,Vector3(side*0.197,1.054,0.025),Vector3(side*0.197,1.083,0.025),0.019,steel)
+	Parts.profile(self, Vector3.ZERO, [
+		Vector3(0.182,0.847,0.119), Vector3(0.191,0.91,0.127),
+		Vector3(0.17,1.08,0.12), Vector3(0.178,1.26,0.124)
+	], lining)
+	_pose_leg(_left_leg,0,true)
+	_pose_leg(_right_leg,0,true)
 
 	match role:
 		ClassDefinition.Role.SOLDIER:
-			for x in [-0.108, 0.0, 0.108]:
-				_box(self, Vector3(0.098, 0.124, 0.055), Vector3(x, 1.042, -0.145), leather)
-				_box(self, Vector3(0.101, 0.044, 0.062), Vector3(x, 1.087, -0.145), canvas)
-				Parts.oval(self, Vector3(x, 1.077, -0.178), Vector3.ONE * 0.016, steel)
+			Parts.rod(self,Vector3(-0.16,1.105,0.17),Vector3(0.16,1.105,0.17),0.064,canvas)
+			for side in [-1,1]:
+				Parts.oval(self,Vector3(side*0.16,1.105,0.17),Vector3(0.04,0.128,0.128),canvas)
+			for x in [-0.104,0.085]:
+				Parts.rod(self,Vector3(x,1.105,0.17),Vector3(x+0.019,1.105,0.17),0.076,leather)
+				_box(self,Vector3(0.038,0.4,0.022),Vector3(x,1.233,0.135),leather)
 		ClassDefinition.Role.MEDIC:
 			_box(self, Vector3(0.27, 0.23, 0.12), Vector3(-0.16, 1.00, -0.16), canvas)
 			_box(self, Vector3(0.12, 0.06, 0.014), Vector3(-0.16, 1.00, -0.225), stripe)
@@ -108,34 +87,6 @@ func configure(team: int, role: int) -> void:
 			_box(self, Vector3(0.26, 0.105, 0.29), Vector3(0, 1.40, 0), canvas)
 			for side in [-1.0, 1.0]:
 				_box(self, Vector3(0.055, 0.09, 0.08), Vector3(side * 0.035, 1.23, -0.16), steel)
-
-
-func _strap(a: Vector3, b: Vector3, leather: StandardMaterial3D) -> void:
-	var belt := _box(self, Vector3(0.038, a.distance_to(b) + 0.008, 0.017), (a + b) * 0.5, leather)
-	belt.quaternion = Quaternion(Vector3.DOWN, (b - a).normalized())
-
-
-func _glove(parent: Node3D, at: Vector3, leather: Material, skin: Material) -> void:
-	Parts.oval(parent, at, Vector3(0.107, 0.093, 0.128), leather)
-	for i in 4:
-		Parts.oval(parent, at + Vector3(0.037, 0.019, 0.033 - i * 0.022),
-				Vector3(0.03, 0.053, 0.023), skin)
-
-
-func _sleeve(parent: Node3D, length: float, coat: StandardMaterial3D,
-		stripe: StandardMaterial3D = null) -> Node3D:
-	var joint := Node3D.new()
-	parent.add_child(joint)
-	Parts.profile(joint, Vector3.ZERO, [
-		Vector3(0.049, -0.036, 0.049), Vector3(0.075, 0.025, 0.075),
-		Vector3(0.066, length * 0.62, 0.066), Vector3(0.069, length * 0.73, 0.069),
-		Vector3(0.053, length, 0.053)
-	], coat)
-	if stripe:
-		Parts.rod(joint, Vector3.UP * 0.06, Vector3.UP * 0.135, 0.077, stripe)
-	Parts.oval(joint, Vector3.ZERO, Vector3.ONE * 0.137, coat)
-
-	return joint
 
 
 func equip(slot: int) -> void:
@@ -155,15 +106,14 @@ func _pose_arms() -> void:
 	var support := Vector3(-0.049, -0.01, -0.044) if _slot == WeaponDefinition.Slot.SIDEARM else Vector3(-0.014, 0.018, -0.25)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		var start := Vector3(side * 0.216, 1.329, -0.107 if i == 0 else 0.0)
+		var start := Vector3(side * 0.181, 1.36, -0.058 if i == 0 else 0.01)
 		var goal := _weapon.transform * (support + _weapon.hand_offset if i == 0 else Vector3.ZERO)
-		var joint := _bend(start, goal, Vector3(0.52 * side, -1, 0.2), 0.37)
+		var joint := _bend(start, goal, Vector3(0.52 * side, -1, 0.2), 0.32)
 		var upper := _arms[i]
-		var lower := upper.get_node("Forearm") as Node3D
-		var palm := lower.get_node("Hand") as Node3D
 		upper.transform = _segment(start, joint, 0.35)
-		lower.transform = upper.transform.affine_inverse() * _segment(joint, goal, 0.365)
-		palm.transform = (upper.transform * lower.transform).affine_inverse() * Transform3D(_weapon.basis, goal)
+		var forearm := upper.get_node("Lining") as Node3D
+		forearm.transform = upper.transform.affine_inverse() * _segment(joint,goal,0.35)
+		_soldier.arm(i, start, joint, goal, _weapon.basis)
 
 
 # Equal-length two-bone solution. The pole keeps knees forward and elbows down.
@@ -183,11 +133,11 @@ static func build_weapon(parent: Motion, slot: int, first_person := false) -> vo
 	for part in parent.get_children():
 		part.free()
 	var barrel_lengths := [0.68, 0.43, 0.19, 0.68, 0.51, 0.78, 0.39]
-	parent.assemble(slot, Vector3(0, 0.102, -barrel_lengths[slot]))
-	var steel := Parts.textured(Color("#657079"), Vector3.ONE * 1.8, 0.37, "steel", 0.43)
+	parent.assemble(slot, Vector3(0, 0.102, -barrel_lengths[slot]), first_person)
+	var steel := Parts.gun_metal()
 	var trim := Parts.material(Color("#8c8980"), 0.34, 0.58)
 	var dark := Parts.material(Color("#191c1e"), 0.54, 0.25)
-	var walnut := Parts.textured(Color("#cc8553"), Vector3(2.4, 0.48, 2.4), 0.45, "walnut")
+	var walnut := Parts.gun_stock()
 	Parts.rod(parent, Vector3(0, -0.058, 0.018), Vector3(0, 0.073, 0), 0.024, walnut)
 	if slot == WeaponDefinition.Slot.SIDEARM:
 		_box(parent.magazine, Vector3(0.052, 0.016, 0.067), Vector3(0, -0.059, 0.016), dark)
@@ -235,6 +185,15 @@ static func build_weapon(parent: Motion, slot: int, first_person := false) -> vo
 	fore.scale.y = minf(1, (length - 0.062) / 0.41)
 	var receiver := Parts.part(parent, preload("res://resources/art/receiver.res"), Vector3(0, 0.096, 0), steel)
 	receiver.rotation.x = -PI * 0.5
+	var band_z := -0.365 * fore.scale.y
+	var band := Parts.profile(parent,Vector3(0,0.077,band_z),[
+		Vector3(0.031, -0.011, 0.043), Vector3(0.032,-0.009,0.045),
+		Vector3(0.032,0.009,0.045), Vector3(0.031,0.011,0.043)
+	],steel)
+	band.rotation.x = PI * 0.5
+	for side in [-1,1]:
+		Parts.rod(parent,Vector3(side*0.028,0.086,-0.012),Vector3(side*0.034,0.086,-0.012),0.006,trim)
+		Parts.rod(parent,Vector3(side*0.028,0.082,band_z),Vector3(side*0.033,0.082,band_z),0.004,trim)
 	Parts.rod(parent, Vector3(0, 0.051, -0.02), Vector3(0, 0.009, -0.028), 0.005, dark)
 	Parts.rod(parent, Vector3(0, 0.009, -0.028), Vector3(0, 0.009, -0.09), 0.005, dark)
 	Parts.rod(parent, Vector3(0, 0.009, -0.09), Vector3(0, 0.051, -0.097), 0.005, dark)
@@ -247,11 +206,14 @@ static func build_weapon(parent: Motion, slot: int, first_person := false) -> vo
 	for z in [-0.215, -0.359, 0.045 - length]:
 		Parts.rod(parent, Vector3(0, 0.102, z), Vector3(0, 0.102, z - 0.022), width + 0.005, dark)
 	_box(parent, Vector3(0.009, 0.043, 0.015), Vector3(0, 0.134, 0.034 - length), steel)
+	for side in [-1,1]:
+		Parts.rod(parent,Vector3(side*0.012,0.113,0.034-length),Vector3(side*0.024,0.157,0.034-length),0.004,steel)
+	Parts.rod(parent.action, Vector3(0.019, 0.098, -0.012), Vector3(0.073, 0.082, 0.003), 0.009, trim)
+	Parts.oval(parent.action, Vector3(0.076, 0.081, 0.003), Vector3.ONE * 0.034, steel)
 	if first_person:
-		_box(parent, Vector3(0.033, 0.019, 0.092), Vector3(0, 0.119, -0.125), dark)
-		Parts.rod(parent.action, Vector3(0, 0.12, -0.084), Vector3(0, 0.12, -0.163), 0.011, trim)
-		Parts.rod(parent.action, Vector3(0.019, 0.098, -0.012), Vector3(0.073, 0.082, 0.003), 0.009, trim)
-		Parts.oval(parent.action, Vector3(0.076, 0.081, 0.003), Vector3.ONE * 0.034, dark)
+		_box(parent, Vector3(0.037, 0.019, 0.092), Vector3(0, 0.115, -0.125), dark)
+		Parts.rod(parent.action, Vector3(0, 0.117, -0.084), Vector3(0, 0.117, -0.163), 0.011, trim)
+		Parts.rod(parent.action, Vector3(0,0.095,0.054),Vector3(0,0.095,0.056),0.019,steel)
 		Parts.rod(parent.action, Vector3(0, 0.095, 0.053), Vector3(0, 0.095, 0.058), 0.011, trim)
 		_box(parent.action, Vector3(0.015, 0.002, 0.002), Vector3(0, 0.095, 0.058), dark)
 		if slot != WeaponDefinition.Slot.MARKSMAN:
@@ -267,21 +229,25 @@ func update_pose(crouched: bool, alive: bool, speed: float, delta: float,
 	_weapon.advance(delta)
 	_crouch = move_toward(_crouch, 1.0 if crouched and alive else 0.0, delta * 9.0)
 	_pace = move_toward(_pace, clampf(speed / 3.2, 0, 1) if alive and grounded else 0.0, delta * 8)
-	if speed > 0.05 and grounded:
+	if alive and speed > 0.05 and grounded:
 		_direction = direction.normalized()
 		_stride = fmod(_stride + delta * minf(2.85, speed / 1.35), 1.0)
-	var bounce := _pace * (0.012 - 0.023 * absf(sin(_stride * TAU)))
+		if _slot >= 0:
+			_weapon.audio.stride(_stride,speed)
+	var gait := Capture.sample(Capture.PELVIS, _stride, true) * _pace
+	var bounce := gait.y
 	var lean := 0.075 + _pace * 0.09 + _crouch * 0.28
 	rotation.x = -lean if alive else -PI * 0.5
+	rotation.y = gait.z
 	scale.y = 1.0 - 0.07 * _crouch
 	# Lean from the pelvis, keeping the foot targets in body space.
-	var pelvis := Vector3(0.018 * _pace * sin(_stride * TAU), 0.85 - 0.53 * _crouch + bounce, 0)
+	var pelvis := Vector3(gait.x, 0.85 - 0.53 * _crouch + bounce, 0)
 	position = pelvis - basis * Vector3.UP * 0.85 if alive else Vector3(0, 0.30, 0)
 	_pose_leg(_left_leg, _stride, alive)
-	_pose_leg(_right_leg, fmod(_stride + 0.5, 1.0), alive)
+	_pose_leg(_right_leg, _stride, alive)
 	var tilt := _weapon.tilt
 	var kick := _weapon.kick
-	_weapon.position = Vector3(0.135 - 0.053 * tilt, 1.32 - 0.165 * tilt + bounce, -0.39 + 0.045 * kick)
+	_weapon.position = Vector3(0.135 - 0.053 * tilt, 1.32 - 0.085 * tilt + bounce, -0.37 + 0.035 * kick) + _weapon.hold
 	_weapon.rotation = Vector3(lean + 0.095 * kick + 0.12 * tilt, 0.21 * tilt, -0.67 * tilt + 0.025 * _pace * sin(_stride * TAU))
 	_pose_arms()
 
@@ -289,25 +255,26 @@ func update_pose(crouched: bool, alive: bool, speed: float, delta: float,
 func _pose_leg(hip: Node3D, phase: float, alive: bool) -> void:
 	var shin := hip.get_node("Shin") as Node3D
 	var boot := shin.get_node("Boot") as Node3D
-	var swing := clampf((phase - 0.55) / 0.45, 0, 1)
-	var reach := 1.0 - 2.0 * phase / 0.55 if phase < 0.55 else -cos(swing * PI)
-	var lift := sin(swing * PI) * _pace
-	var travel := _direction * (reach * _pace * lerpf(0.35, 0.14, _crouch))
+	var track := Capture.LEFT if hip == _left_leg else Capture.RIGHT
+	var step := Capture.sample(track, phase, true)
+	var travel := _direction * (step.x * _pace * lerpf(1.0, 0.43, _crouch))
 	travel.x = clampf(travel.x, -0.075, 0.075)
 	var ankle := hip.position + travel
-	ankle.y = 0.11 + 0.155 * lift
+	var other := Capture.sample(Capture.RIGHT if hip == _left_leg else Capture.LEFT, phase, true)
+	ankle.y = 0.11 + maxf(0,step.y-other.y) * _pace
 	ankle.z -= 0.04 * _crouch
 	if alive:
 		ankle = transform.affine_inverse() * ankle
 	var knee := _bend(hip.position, ankle, Vector3(signf(hip.position.x) * _crouch * 0.28, 0, -1), 0.403)
 	hip.transform = _segment(hip.position, knee, 0.403)
 	shin.transform = hip.transform.affine_inverse() * _segment(knee, ankle, 0.403)
-	var pitch := -0.48 * lift * cos(swing * PI)
+	var pitch := clampf(step.z, -0.85, 0.34) * _pace
 	var foot := basis.inverse() * Basis(Vector3.RIGHT, pitch) if alive else Basis.IDENTITY
 	boot.transform = (hip.transform * shin.transform).affine_inverse() * Transform3D(foot, ankle)
+	_soldier.leg(0 if hip == _left_leg else 1, hip.position, knee, ankle, foot)
 
 
-func _leg(x: float, trousers: StandardMaterial3D, leather: StandardMaterial3D) -> Node3D:
+func _leg(x: float) -> Node3D:
 	var hip := Node3D.new()
 	hip.name = "LeftHip" if x < 0 else "RightHip"
 	hip.position = Vector3(x, 0.85, 0)
@@ -318,26 +285,6 @@ func _leg(x: float, trousers: StandardMaterial3D, leather: StandardMaterial3D) -
 	var boot := Node3D.new()
 	boot.name = "Boot"
 	shin.add_child(boot)
-	Parts.profile(hip, Vector3.ZERO, [
-		Vector3(0.097, -0.046, 0.11), Vector3(0.108, 0.078, 0.125),
-		Vector3(0.091, 0.28, 0.102), Vector3(0.094, 0.313, 0.099),
-		Vector3(0.079, 0.345, 0.091), Vector3(0.075, 0.408, 0.078)
-	], trousers)
-	Parts.oval(shin, Vector3.ZERO, Vector3(0.157, 0.172, 0.171), trousers)
-	Parts.profile(shin, Vector3.ZERO, [
-		Vector3(0.078, 0, 0.076), Vector3(0.089, 0.113, 0.097),
-		Vector3(0.075, 0.217, 0.08), Vector3(0.084, 0.254, 0.084),
-		Vector3(0.061, 0.305, 0.067)
-	], trousers)
-	Parts.part(boot, preload("res://resources/art/boot.res"), Vector3.DOWN * 0.11, leather)
-	Parts.rod(shin, Vector3.UP * 0.276, Vector3.UP * 0.411, 0.075, leather)
-	Parts.rod(shin, Vector3.UP * 0.271, Vector3.UP * 0.294, 0.081, leather)
-	Parts.oval(shin, Vector3.UP * 0.406, Vector3.ONE * 0.14, leather)
-	Parts.oval(boot, Vector3(0, -0.094, -0.052), Vector3(0.164, 0.032, 0.301), _cloth(Color("#201e19")))
-	for i in 4:
-		var y := 0.016 + i * 0.019
-		Parts.rod(shin, Vector3(-0.032, 0.39 - y, 0.071), Vector3(0.032, 0.378 - y, 0.071), 0.004, trousers)
-	_pose_leg(hip, 0, true)
 	return hip
 
 

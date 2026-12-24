@@ -40,6 +40,8 @@ func _ready() -> void:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-58, -35, 0)
 		sun.light_energy = 0.95
+		sun.shadow_enabled = true
+		sun.directional_shadow_max_distance = 42.0
 		add_child(sun)
 		var world := WorldEnvironment.new()
 		var environment := Environment.new()

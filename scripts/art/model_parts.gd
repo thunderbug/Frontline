@@ -13,6 +13,30 @@ static var _albedo := {}
 static var _normal := {}
 
 
+static func gun_metal() -> StandardMaterial3D:
+	var mat := material(Color("#777f87"), 0.72, 0.54)
+	mat.albedo_texture = preload("res://resources/art/metal_Diffuse.jpg")
+	mat.normal_texture = preload("res://resources/art/metal_nor_gl.jpg")
+	mat.roughness_texture = preload("res://resources/art/metal_Rough.jpg")
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE * 0.85
+	mat.normal_enabled = true
+	mat.normal_scale = 0.22
+	return mat
+
+
+static func gun_stock() -> StandardMaterial3D:
+	var mat := material(Color("#ffdfbc"), 0.73)
+	mat.albedo_texture = preload("res://resources/art/wood_Diffuse.jpg")
+	mat.normal_texture = preload("res://resources/art/wood_nor_gl.jpg")
+	mat.roughness_texture = preload("res://resources/art/wood_Rough.jpg")
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(1.7, 0.85, 1.7)
+	mat.normal_enabled = true
+	mat.normal_scale = 0.42
+	return mat
+
+
 static func material(color: Color, roughness := 0.88, metal := 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -76,7 +100,7 @@ static func rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, mat: Mate
 
 
 ## Each ring specifies X radius, height and Z radius, ordered from bottom to top.
-static func profile(parent: Node3D, at: Vector3, rings: Array[Vector3], mat: Material) -> MeshInstance3D:
+static func profile(parent: Node3D, at: Vector3, rings: Array[Vector3], mat: Material, visor_lift := 0.0) -> MeshInstance3D:
 	const SIDES := 24
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -84,7 +108,8 @@ static func profile(parent: Node3D, at: Vector3, rings: Array[Vector3], mat: Mat
 		var ring := rings[row]
 		for i in SIDES:
 			var angle := TAU * i / SIDES
-			surface.add_vertex(Vector3(ring.x * cos(angle), ring.y, ring.z * sin(angle)))
+			var lift := visor_lift * smoothstep(0.24,0.87,-sin(angle)) * (1.0-smoothstep(0,0.11,ring.y))
+			surface.add_vertex(Vector3(ring.x * cos(angle), ring.y + lift, ring.z * sin(angle)))
 			if row > 0:
 				var a := (row - 1) * SIDES + i
 				var b := (row - 1) * SIDES + (i + 1) % SIDES

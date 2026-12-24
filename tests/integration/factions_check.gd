@@ -9,6 +9,8 @@ func _run() -> void:
 	var visual := FactionCharacter.new()
 	root.add_child(visual)
 	var names := {}
+	var bodies := {}
+	var fabrics := {}
 	for team in CombatMatch.FACTIONS.size():
 		var faction := CombatMatch.FACTIONS[team]
 		if faction.character_names.size() != ClassDefinition.COUNT or faction.complexions.size() != ClassDefinition.COUNT:
@@ -23,8 +25,20 @@ func _run() -> void:
 			visual.configure(team, role)
 			var parts := visual.get_child_count()
 			visual.configure(team, role)
-			if parts < 10 or visual.get_child_count() != parts:
+			var rigs := visual.find_children("*", "Skeleton3D", true, false)
+			if rigs.size() != 1 or visual.get_child_count() != parts:
 				_fail("The visual needs a complete, stable setup for each team and role.")
+				return
+			var rig := rigs[0] as Skeleton3D
+			var model := rig.get_child(0) as MeshInstance3D
+			var uniform := model.material_override as ShaderMaterial
+			bodies[team] = model.mesh
+			fabrics[team] = uniform.get_shader_parameter("fabric")
+			if team == 1 and (bodies[0] == bodies[1] or fabrics[0] == fabrics[1]):
+				_fail("Factions must have distinct bodies and uniform textures.")
+				return
+			if rig.get_bone_count() != 14 or model.skin.get_bind_count() != 14 or model.mesh.get_surface_count() == 0:
+				_fail("Each character needs a skinned infantry mesh and all fourteen joint bindings.")
 				return
 			var weapon := visual.get_node("Weapon") as Node3D
 			for slot in WeaponDefinition.Slot.COUNT:

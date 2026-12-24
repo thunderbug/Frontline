@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Gave Breakwater and Ironbank separate infantry models, uniforms and first-person arms.
+- Added positional gunfire, footsteps and reload sounds, seven reload profiles and an optional per-weapon hand capture importer.
+
+- Added skinned WWII infantry, first-person hands, 2K materials, Siltworks shadows and motion capture blended with the weapon and foot placement animations. See ASSETS.md for sources.
+
 - Added reusable 3D meshes, 1024 × 1024 surface maps, jointed walking and crouching, recoil, moving actions and staged reloads in both player views.
 
 - Added Windows and Linux bot server launchers with 11 bots by default.
