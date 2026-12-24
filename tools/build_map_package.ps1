@@ -1,6 +1,6 @@
 param(
     [string]$Source = "maps/siltworks",
-    [string]$Output = "exports/maps/siltworks-1.1.0.frontline-map"
+    [string]$Output = "exports/maps/siltworks-1.2.0.frontline-map"
 )
 
 $ErrorActionPreference = "Stop"

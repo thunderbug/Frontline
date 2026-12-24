@@ -249,6 +249,10 @@ func _add_player(peer_id: int, spawn: Vector3, index: int) -> PlayerSlot:
 	_bodies[peer_id] = body
 	_players[peer_id] = slot
 	add_child(body)
+	if _server:
+		CombatMatch.set_living_collision(body, true)
+	else:
+		CombatMatch.set_client_collision(body, true)
 	return slot
 
 

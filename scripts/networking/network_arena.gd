@@ -69,7 +69,20 @@ func _add_block(center: Vector3, size: Vector3, color: Color, surface: String = 
 
 
 func _add_visual_box(center: Vector3, size: Vector3, color: Color, parent: Node = null,
-		surface: String = "") -> MeshInstance3D:
+		surface: String = "", collides: bool = false) -> MeshInstance3D:
+	var target: Node = parent if parent != null else self
+	var solid: StaticBody3D
+	if collides:
+		solid = StaticBody3D.new()
+		solid.name = "SolidMapProp"
+		solid.position = center
+		solid.collision_layer = CombatMatch.WORLD_LAYER
+		var collider := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		collider.shape = box
+		solid.add_child(collider)
+		target.add_child(solid)
 	if not show_geometry:
 		return null
 	var visual := MeshInstance3D.new()
@@ -78,8 +91,12 @@ func _add_visual_box(center: Vector3, size: Vector3, color: Color, parent: Node 
 	var material := _world_material(color, surface)
 	mesh.material = material
 	visual.mesh = mesh
-	visual.position = center
-	(parent if parent != null else self).add_child(visual)
+	if solid != null:
+		visual.position = Vector3.ZERO
+		solid.add_child(visual)
+	else:
+		visual.position = center
+		target.add_child(visual)
 	return visual
 
 

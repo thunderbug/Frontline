@@ -111,7 +111,7 @@ func _add_siltworks_detail() -> void:
 	bridge_frame.name = "BridgeConstructionFrame"
 	add_child(bridge_frame)
 	for side in [-1, 1]:
-		_add_visual_box(Vector3(side * 1.56, 0.76, 0), Vector3(0.18, 1.52, 8.5), STEEL, bridge_frame, "metal_plates")
+		_add_visual_box(Vector3(side * 1.56, 0.76, 0), Vector3(0.18, 1.52, 8.5), STEEL, bridge_frame, "metal_plates", true)
 		_add_visual_box(Vector3(side * 1.38, 0.08, 0), Vector3(0.12, 0.16, 8.5), SW_PAINT, bridge_frame)
 	for z in [-3.6, -1.2, 1.2, 3.6]:
 		if show_geometry:
@@ -124,10 +124,10 @@ func _add_siltworks_detail() -> void:
 	_relay_detail = Node3D.new()
 	_relay_detail.name = "RelayPresentation"
 	add_child(_relay_detail)
-	_add_visual_box(Vector3(0, 1.35, -13.6), Vector3(1.35, 0.72, 0.34), STEEL, _relay_detail, "metal_plates")
+	_add_visual_box(Vector3(0, 1.35, -13.6), Vector3(1.35, 0.72, 0.34), STEEL, _relay_detail, "metal_plates", true)
 	_add_visual_box(Vector3(0, 1.74, -13.72), Vector3(0.92, 0.08, 0.08), GOLD, _relay_detail)
-	_add_visual_box(Vector3(-1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
-	_add_visual_box(Vector3(1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail)
+	_add_visual_box(Vector3(-1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail, "concrete", true)
+	_add_visual_box(Vector3(1.6, 0.5, -14.35), Vector3(0.55, 1.0, 1.5), STONE, _relay_detail, "concrete", true)
 	_add_visual_box(Vector3(0, 2.55, -15.1), Vector3(5.5, 0.18, 0.32), SW_PAINT, _relay_detail)
 	_charge = _add_visual_box(Vector3(0, 1.78, -13.32), Vector3(0.42, 0.55, 0.22), SW_WARNING, _relay_detail)
 	_alarm_light = _add_visual_box(Vector3(0, 2.12, -13.12), Vector3(0.18, 0.18, 0.18), GOLD, _relay_detail)

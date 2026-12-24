@@ -62,10 +62,10 @@ func _run() -> void:
 	_check(current.needed_work() == 12, "HUD work total follows server rules")
 	_check(not _has_bridge(), "Bridge crossing starts without collision")
 
-	_place(ember_id, Vector3(0, 0.02, 6))
+	_place(ember_id, Vector3(-0.75, 0.02, 6))
 	await _work(ember, 19, 0.0, -0.53)
 	_check(current.objective == ObjectiveRound.Objective.BRIDGE, "Defender cannot build the bridge")
-	_place(tide_id, Vector3(0, 0.02, 6))
+	_place(tide_id, Vector3(0.75, 0.02, 6))
 	await _work(tide, 4, 0.0, -0.53)
 	_check(current.objective == ObjectiveRound.Objective.BRIDGE and current.progress > 0, "Bridge shows staged construction progress")
 	_check(not _has_bridge(), "Bridge remains closed while construction is in progress")
@@ -73,7 +73,7 @@ func _run() -> void:
 	_check(current.objective == ObjectiveRound.Objective.TARGET, "Attacker builds bridge and unlocks target")
 	_check(_has_bridge(), "Built bridge adds physical crossing")
 
-	_place(tide_id, Vector3(0, 0.02, -11.6))
+	_place(tide_id, Vector3(0.75, 0.02, -11.6))
 	await _work(tide, 24, 0.0, -0.50)
 	_check(current.objective == ObjectiveRound.Objective.ARMED, "Attacker arms the relay")
 	_place(ember_id, Vector3(0.9, 0.02, -12.1))

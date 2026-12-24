@@ -30,7 +30,7 @@ func observe_life(body: PlayerMovement, tick: int, life_start: int, living: bool
 		return
 	_life_start = life_start
 	alive = living
-	CombatMatch.set_living_collision(body, living)
+	CombatMatch.set_client_collision(body, living)
 	_inputs.clear()
 	_correction = null
 	_ready_for_input = false

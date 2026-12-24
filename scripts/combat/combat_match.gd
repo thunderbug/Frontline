@@ -31,6 +31,16 @@ static func spawn_yaw(index: int) -> float:
 
 static func set_living_collision(body: PlayerMovement, alive: bool) -> void:
 	body.collision_layer = PLAYER_LAYER if alive else 0
+	# Living players collide with map geometry and other living player bodies.
+	# Shooting still uses the separate lag-compensated hitbox history below.
+	body.collision_mask = WORLD_LAYER | PLAYER_LAYER if alive else 0
+
+
+static func set_client_collision(body: PlayerMovement, alive: bool) -> void:
+	# Client replicas must never become physical blockers for the authoritative
+	# server or for other client replicas in a shared test process. The local
+	# predicted body still collides with map geometry.
+	body.collision_layer = 0
 	body.collision_mask = WORLD_LAYER if alive else 0
 
 

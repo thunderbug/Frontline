@@ -11,7 +11,7 @@ rotation="siltworks"
 
 [map.siltworks]
 name="Siltworks"
-version="1.1.0"
+version="1.2.0"
 rules="res://resources/match/siltworks.tres"
 download_url=""
 sha256=""
