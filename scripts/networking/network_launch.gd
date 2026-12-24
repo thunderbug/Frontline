@@ -29,12 +29,12 @@ func _launch() -> void:
 	var telemetry: bool = config.telemetry
 	var bots: int = config.bots
 	var rules_path := ""
-	var map_package: MapPackage = MapPackageScript.new()
+	var map_package = MapPackageScript.new()
 	var map_package_configured := false
 	if serve and not config.map_rotation.is_empty():
 		var selected_map: String = config.map_rotation[0]
 		rules_path = config.map_rules.get(selected_map, "")
-		var configured_package: MapPackage = config.package_for(selected_map)
+		var configured_package = config.package_for(selected_map)
 		if configured_package != null:
 			map_package = configured_package
 			map_package_configured = true

@@ -57,7 +57,7 @@ func validate() -> String:
 func rules_for(map_id: String) -> ObjectiveRules:
 	return load(map_rules.get(map_id, "res://resources/match/siltworks.tres")) as ObjectiveRules
 
-func package_for(map_id: String) -> MapPackage:
+func package_for(map_id: String):
 	var data: Dictionary = map_packages.get(map_id, {})
 	if data.is_empty() or str(data.get("package_url", "")).is_empty():
 		return null

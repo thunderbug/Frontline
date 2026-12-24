@@ -62,12 +62,12 @@ var _show_client: bool = false
 var _hud: CombatHud
 var _telemetry: Telemetry
 var _map_package_info: Dictionary = {}
-var _map_downloader: MapDownloader
+var _map_downloader
 
 
 func start_server(
 	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false,
-	bots: int = 0, map_package: MapPackage = null
+	bots: int = 0, map_package = null
 ) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
@@ -218,7 +218,7 @@ func _configure_objective(enabled: bool) -> void:
 func _receive_map_manifest(manifest: Dictionary) -> void:
 	if manifest.is_empty() or not _show_client:
 		return
-	var package: MapPackage = MapPackageScript.from_dictionary(manifest)
+	var package = MapPackageScript.from_dictionary(manifest)
 	var reason: String = package.validate()
 	if not reason.is_empty():
 		printerr("Rejected map manifest: %s" % reason)
@@ -231,7 +231,7 @@ func _receive_map_manifest(manifest: Dictionary) -> void:
 	_map_downloader.download(package)
 
 
-func _on_map_downloaded(package: MapPackage, entry_scene: String) -> void:
+func _on_map_downloaded(package, entry_scene: String) -> void:
 	print("Map package ready: %s (%s)" % [package.display_name, entry_scene])
 
 

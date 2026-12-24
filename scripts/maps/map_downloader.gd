@@ -3,16 +3,16 @@ class_name MapDownloader
 
 const MapPackageScript := preload("res://scripts/maps/map_package.gd")
 
-signal completed(package: MapPackage, entry_scene: String)
+signal completed(package, entry_scene: String)
 signal failed(reason: String)
 
 var _request: HTTPRequest
-var _package: MapPackage
+var _package
 var _archive_path: String
 
 
-func download(package: MapPackage) -> Error:
-	var reason := package.validate()
+func download(package) -> Error:
+	var reason: String = package.validate()
 	if not reason.is_empty():
 		failed.emit(reason)
 		return ERR_INVALID_DATA
@@ -43,7 +43,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 		return
 	var absolute := ProjectSettings.globalize_path(_archive_path)
 	var file := FileAccess.open(absolute, FileAccess.READ)
-	if file == null or file.get_length() > MapPackage.MAX_PACKAGE_BYTES:
+	if file == null or file.get_length() > MapPackageScript.MAX_PACKAGE_BYTES:
 		failed.emit("Map package is missing or too large.")
 		return
 	file.close()
