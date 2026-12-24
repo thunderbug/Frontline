@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Added reusable 3D meshes, 1024 × 1024 surface maps, jointed walking and crouching, recoil, moving actions and staged reloads in both player views.
+
+- Added Windows and Linux bot server launchers with 11 bots by default.
+- Reshaped characters, hands and weapons with contoured meshes, cloth and wood textures, and metal fittings.
+
+- Remote characters now carry distinct models for all seven weapons and hide them when downed.
+
 - Introduced the 1944 Siltworks setting, two original WWII faction rosters and their first in-match character models.
 
 - Added dedicated headless ENet networking with authoritative movement, client join/leave handling and loopback integration tests.

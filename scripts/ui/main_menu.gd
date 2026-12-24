@@ -51,8 +51,8 @@ func _input(event: InputEvent) -> void:
 			_refresh_binding()
 			return
 		var action := _selected_action()
-		if event.physical_keycode in [0, KEY_F10]:
-			_status.text = "F10 is reserved for the match menu."
+		if event.physical_keycode in [0, KEY_F10, KEY_TAB]:
+			_status.text = "F10 opens the match menu. Tab shows the scoreboard."
 		elif _key_in_use(action, event.physical_keycode):
 			_status.text = "That key is already bound to another action."
 		else:

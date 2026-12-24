@@ -26,11 +26,25 @@ func _run() -> void:
 			if parts < 10 or visual.get_child_count() != parts:
 				_fail("The visual needs a complete, stable setup for each team and role.")
 				return
+			var weapon := visual.get_node("Weapon") as Node3D
+			for slot in WeaponDefinition.Slot.COUNT:
+				visual.equip(slot)
+				var grip := weapon.get_child(0)
+				visual.equip(slot)
+				if weapon.get_child_count() < 2 or weapon.get_child(0) != grip:
+					_fail("Weapon geometry must persist between identical snapshots.")
+					return
 			visual.update_pose(true, true, 3.0, 0.1)
+			if not weapon.visible:
+				_fail("Living characters should carry their weapon.")
+				return
 			if visual.scale.y >= 1.0:
 				_fail("A crouching visual needs to lower.")
 				return
 			visual.update_pose(false, false, 0.0, 0.0)
+			if weapon.visible:
+				_fail("Downed characters should hide their weapon.")
+				return
 			if not is_equal_approx(visual.rotation.x, -PI * 0.5):
 				_fail("A downed visual needs to lie down.")
 				return

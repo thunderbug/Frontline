@@ -246,6 +246,9 @@ func _spawn_player(peer_id: int, spawn: Vector3, index: int) -> void:
 			view.network_input.connect(send_input)
 			slot.body.add_child(view)
 			_hud = CombatHud.new()
+			_hud.players = _combat_players
+			_hud.bodies = _bodies
+			_hud.local_id = peer_id
 			add_child(_hud)
 		else:
 			var visual := FactionCharacter.new()
@@ -587,9 +590,11 @@ func _receive_combat_snapshot(
 			var visual := body.get_node_or_null("RemoteVisual") as FactionCharacter
 			if visual != null:
 				visual.configure(player.team, player.role)
+				visual.sync_combat(player, tick)
 		var view := body.get_node_or_null("LocalPlayer") as LocalPlayer
 		if view != null:
 			view.specialist_weapon = player.class_config().specialist_weapon
+			view.loadout = player
 			if (respawned or player.team != previous_team) and not player.revived_life:
 				view.reset_spawn_view(CombatMatch.spawn_yaw(_players[peer_id].spawn_index))
 			if player.shots > previous_shots:
@@ -677,7 +682,9 @@ func _process(delta: float) -> void:
 			var visual := body.get_node_or_null("RemoteVisual") as FactionCharacter
 			if visual != null:
 				var speed := Vector2(body.velocity.x, body.velocity.z).length()
-				visual.update_pose(body.crouching, slot.motion.alive, speed, delta)
+				var local_velocity := body.basis.inverse() * body.velocity
+				local_velocity.y = 0
+				visual.update_pose(body.crouching, slot.motion.alive, speed, delta, local_velocity, body.is_grounded())
 
 
 func get_station_state() -> int:

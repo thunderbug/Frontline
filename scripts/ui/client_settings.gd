@@ -60,7 +60,7 @@ func load_from(path: String = PATH) -> void:
 		if not InputMap.has_action(action):
 			continue
 		var key: Variant = config.get_value("bindings", String(action), 0)
-		if key is int and key != 0 and key not in [KEY_ESCAPE, KEY_F10]:
+		if key is int and key != 0 and key not in [KEY_ESCAPE, KEY_F10, KEY_TAB]:
 			var event := InputEventKey.new()
 			event.physical_keycode = key
 			bindings[action] = event

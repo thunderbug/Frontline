@@ -20,6 +20,10 @@ var _recoil_kick: float = 0.0
 var _camera_query := PhysicsShapeQueryParameters3D.new()
 var network_controlled: bool = false
 var specialist_weapon: int = -1
+var loadout: CombatPlayer
+var _wheel_slot := -1
+var _wheel_pending := false
+var _wheel_until := 0
 @onready var body: PlayerMovement = get_parent() as PlayerMovement
 @onready var camera: Camera3D = $Camera3D
 
@@ -50,6 +54,11 @@ func is_leaning() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and loadout != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if loadout.is_alive():
+				_cycle_weapon(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return
 	if event.is_action_pressed(&"ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -60,6 +69,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Keep mouse pitch responsive between physics ticks. Simulation uses yaw only.
 		_pitch = clampf(_pitch - event.screen_relative.y * sensitivity, -LOOK_LIMIT, LOOK_LIMIT)
 		camera.rotation.x = _pitch + _recoil_kick
+
+
+func _cycle_weapon(direction: int) -> void:
+	# Accumulate rapid wheel ticks even before the next server snapshot.
+	var now := Time.get_ticks_msec()
+	if _wheel_slot < 0 or now >= _wheel_until:
+		_wheel_slot = loadout.active_weapon
+	for step in WeaponDefinition.Slot.COUNT:
+		_wheel_slot = posmod(_wheel_slot + direction, WeaponDefinition.Slot.COUNT)
+		if loadout.class_config().allows_weapon(_wheel_slot):
+			_wheel_pending = true
+			_wheel_until = now + 300
+			return
 
 
 func _physics_process(delta: float) -> void:
@@ -84,6 +106,11 @@ func _physics_process(delta: float) -> void:
 			weapon = specialist_weapon
 		elif captured and Input.is_action_just_pressed(&"weapon_pulse"):
 			weapon = WeaponDefinition.Slot.PULSE
+		if weapon >= 0 or not captured:
+			_wheel_slot = -1
+		elif _wheel_pending:
+			weapon = _wheel_slot
+		_wheel_pending = false
 		var role := -1
 		if captured and Input.is_action_just_pressed(&"class_soldier"):
 			role = ClassDefinition.Role.SOLDIER

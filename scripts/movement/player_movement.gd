@@ -32,6 +32,11 @@ func _ready() -> void:
 	_stand_query.exclude = [get_rid()]
 
 
+## Includes ground contact restored from a remote movement snapshot.
+func is_grounded() -> bool:
+	return _grounded
+
+
 ## Advance the body by one physics tick using input sampled by its caller.
 func simulate(
 	axis: Vector2, yaw: float, jump: bool, sprint: bool, crouch: bool, delta: float
