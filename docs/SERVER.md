@@ -2,6 +2,8 @@
 
 Frontline's server is headless and authoritative. It owns movement, combat, classes, objectives, match timers and round outcomes.
 
+For offline testing, add server-owned bots with `--bots=N`. See [BOTS.md](BOTS.md) for details.
+
 The repository includes `tests/integration/release_smoke.sh`, which runs the import, movement, prediction, class and objective checks in sequence.
 
 ## Start a server

@@ -11,6 +11,7 @@
 - Added the initial Frontline faction palette and HUD presentation pass.
 - Added client prediction, reconciliation, remote interpolation and release server scripts.
 - Added desktop connection menu, persistent settings, Linux release presets, Support resupply and Scout team sightings.
+- Added server-owned headless bots with configurable population and shared authoritative movement/combat simulation.
 - Added the Phase 1 first-person movement prototype and greybox test course.
 - Renamed the project to Frontline.
 - Created the Phase 0 Godot project foundation.

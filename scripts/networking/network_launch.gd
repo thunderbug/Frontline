@@ -13,6 +13,7 @@ func _launch() -> void:
 	var mode := "objective"
 	var rules_path := ""
 	var telemetry := false
+	var bots := 0
 	var serve := args.has("--server")
 	var join := args.has("--client")
 	if serve == join:
@@ -47,6 +48,12 @@ func _launch() -> void:
 				return
 		elif serve and argument == "--telemetry":
 			telemetry = true
+		elif serve and argument.begins_with("--bots="):
+			var bot_text := argument.trim_prefix("--bots=")
+			if not bot_text.is_valid_int() or bot_text.to_int() < 0 or bot_text.to_int() > NetworkSession.MAX_PLAYERS:
+				_fail("Bots must be an integer from 0 to %d" % NetworkSession.MAX_PLAYERS)
+				return
+			bots = bot_text.to_int()
 		elif argument not in ["--server", "--client"]:
 			_fail("Unknown network option %s" % argument)
 			return
@@ -64,7 +71,7 @@ func _launch() -> void:
 		elif not rules_path.is_empty():
 			_fail("Objective rules require objective mode")
 			return
-		result = session.start_server(address, port, rules, telemetry)
+		result = session.start_server(address, port, rules, telemetry, bots)
 	else:
 		if DisplayServer.get_name() != "headless":
 			var settings := preload("res://scripts/ui/client_settings.gd").new()

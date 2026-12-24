@@ -33,6 +33,7 @@ class PlayerSlot:
 	var input := NetworkInput.new()
 	var pending: Dictionary[int, NetworkInput] = {}
 	var last_input_tick: int = 0
+	var is_bot: bool = false
 
 var _players: Dictionary[int, PlayerSlot] = {}
 var _combat_players: Dictionary[int, CombatPlayer] = {}
@@ -61,7 +62,8 @@ var _telemetry: Telemetry
 
 
 func start_server(
-	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false
+	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false,
+	bots: int = 0
 ) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
@@ -76,6 +78,7 @@ func start_server(
 		_round = ObjectiveRound.new()
 		_round.rules = objective_rules
 	_add_arena()
+	_add_bots(bots)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	_install_peer(peer)
@@ -139,6 +142,18 @@ func _on_peer_connected(peer_id: int) -> void:
 	print("Player %d joined (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
 
 
+func _add_bots(count: int) -> void:
+	for index in mini(count, MAX_PLAYERS):
+		var bot_id := -(index + 1)
+		var spawn_index := _available_spawn()
+		if spawn_index < 0:
+			break
+		var slot := _add_player(bot_id, _spawn_position(spawn_index), spawn_index)
+		slot.is_bot = true
+		_combat_players[bot_id].begin_life(_server_tick + 1)
+		print("Bot %d joined (%d/%d)" % [abs(bot_id), _players.size(), MAX_PLAYERS])
+
+
 func _available_spawn(team: int = -1) -> int:
 	var used: Array[int] = []
 	for slot: PlayerSlot in _players.values():
@@ -171,13 +186,15 @@ func _announce_join(peer_id: int) -> void:
 	_configure_objective.rpc_id(peer_id, _round != null)
 	for other_id: int in _players:
 		if other_id != peer_id:
-			_spawn_player.rpc_id(other_id, peer_id, _players[peer_id].body.position, _players[peer_id].spawn_index)
+			if other_id > 0:
+				_spawn_player.rpc_id(other_id, peer_id, _players[peer_id].body.position, _players[peer_id].spawn_index)
 		_spawn_player.rpc_id(peer_id, other_id, _players[other_id].body.position, _players[other_id].spawn_index)
 
 
 func _announce_leave(peer_id: int) -> void:
 	for other_id: int in _players:
-		_despawn_player.rpc_id(other_id, peer_id)
+		if other_id > 0:
+			_despawn_player.rpc_id(other_id, peer_id)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -328,10 +345,16 @@ func _physics_process(delta: float) -> void:
 	for peer_id: int in _players:
 		var slot := _players[peer_id]
 		var combat_player := _combat_players[peer_id]
+		if slot.is_bot:
+			slot.input = _bot_input(peer_id, combat_player)
+			slot.last_input_tick = _server_tick
 		if combat_player.respawn_tick > 0 and _server_tick >= combat_player.respawn_tick:
 			_respawn_player(slot, combat_player)
 		combat_player.advance(_server_tick, delta)
-		if _simulate_player(slot, delta, combat_player):
+		if slot.is_bot:
+			slot.body.simulate(slot.input.axis, slot.input.yaw, false, slot.input.sprint, false, delta)
+			actions[peer_id] = slot.input
+		elif _simulate_player(slot, delta, combat_player):
 			actions[peer_id] = slot.input
 		if _round != null and combat_player.is_alive() and slot.body.position.y < SiltworksArena.FALL_Y:
 			if active:
@@ -345,7 +368,9 @@ func _physics_process(delta: float) -> void:
 	for peer_id: int in actions:
 		var command := actions[peer_id]
 		if active and (command.fire or command.reload or command.weapon >= 0):
-			var rtt := _peer.get_peer(peer_id).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+			var rtt: int = 0
+			if peer_id > 0 and _peer.get_peer(peer_id) != null:
+				rtt = _peer.get_peer(peer_id).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
 			_combat.resolve_shot(peer_id, command, _bodies[peer_id], _combat_players, _server_tick, rtt)
 	for peer_id: int in actions:
 		var command := actions[peer_id]
@@ -442,6 +467,38 @@ func _simulate_player(slot: PlayerSlot, delta: float, player: CombatPlayer) -> b
 		active and command.sprint, active and command.crouch, delta
 	)
 	return has_command
+
+
+func _bot_input(peer_id: int, player: CombatPlayer) -> NetworkInput:
+	var command := NetworkInput.new()
+	command.sequence = _server_tick
+	command.observed_tick = _server_tick
+	command.weapon = player.active_weapon
+	command.role = player.role
+	var body := _bodies[peer_id]
+	var target_id := 0
+	var target_distance := INF
+	for other_id: int in _combat_players:
+		var other := _combat_players[other_id]
+		if other_id == peer_id or other.team == player.team or not other.is_alive():
+			continue
+		var distance := body.global_position.distance_to(_bodies[other_id].global_position)
+		if distance < target_distance:
+			target_distance = distance
+			target_id = other_id
+	var desired := Vector3.ZERO
+	if target_id != 0:
+		desired = _bodies[target_id].global_position - body.global_position
+	else:
+		var phase := float((_server_tick + abs(peer_id) * 47) % 240) / 240.0 * TAU
+		desired = Vector3(cos(phase), 0.0, sin(phase))
+	if desired.length_squared() > 0.001:
+		var flat := Vector3(desired.x, 0.0, desired.z).normalized()
+		command.yaw = atan2(-flat.x, -flat.z)
+		command.axis = Vector2(0.0, -1.0)
+	command.sprint = target_id == 0
+	command.fire = target_id != 0 and target_distance < 42.0 and _server_tick % 8 == abs(peer_id) % 8
+	return command
 
 
 func _send_combat_snapshot() -> void:
