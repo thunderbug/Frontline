@@ -33,6 +33,10 @@ const ACTIONS := {
 
 static var sensitivity: float = 1.0
 var volume: float = 1.0
+var weapons_volume: float = 1.0
+var foley_volume: float = 1.0
+var objective_volume: float = 1.0
+var ui_volume: float = 1.0
 var fullscreen: bool = false
 var host: String = DEFAULT_HOST
 var port: int = DEFAULT_PORT
@@ -49,6 +53,10 @@ func load_from(path: String = PATH) -> void:
 	var saved_volume: Variant = config.get_value("audio", "volume", 1.0)
 	if _is_number(saved_volume):
 		volume = clampf(float(saved_volume), 0.0, 1.0)
+	weapons_volume = _audio_value(config, "weapons", weapons_volume)
+	foley_volume = _audio_value(config, "foley", foley_volume)
+	objective_volume = _audio_value(config, "objective", objective_volume)
+	ui_volume = _audio_value(config, "ui", ui_volume)
 	fullscreen = config.get_value("video", "fullscreen", false) == true
 	var saved_host: Variant = config.get_value("connection", "host", DEFAULT_HOST)
 	if saved_host is String and not saved_host.strip_edges().is_empty():
@@ -70,6 +78,10 @@ func save_to(path: String = PATH) -> Error:
 	var config := ConfigFile.new()
 	config.set_value("controls", "sensitivity", sensitivity)
 	config.set_value("audio", "volume", volume)
+	config.set_value("audio", "weapons", weapons_volume)
+	config.set_value("audio", "foley", foley_volume)
+	config.set_value("audio", "objective", objective_volume)
+	config.set_value("audio", "ui", ui_volume)
 	config.set_value("video", "fullscreen", fullscreen)
 	config.set_value("connection", "host", host)
 	config.set_value("connection", "port", port)
@@ -85,8 +97,12 @@ func apply() -> void:
 			Input.action_release(action)
 			InputMap.action_erase_events(action)
 			InputMap.action_add_event(action, binding_for(action))
-	AudioServer.set_bus_mute(0, is_zero_approx(volume))
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
+	ensure_audio_buses()
+	_set_bus_volume("Master", volume)
+	_set_bus_volume("Weapons", weapons_volume)
+	_set_bus_volume("Foley", foley_volume)
+	_set_bus_volume("Objective", objective_volume)
+	_set_bus_volume("UI", ui_volume)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(
 			DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
@@ -99,6 +115,29 @@ func binding_for(action: StringName) -> InputEvent:
 	var setting: Dictionary = ProjectSettings.get_setting("input/" + String(action))
 	var events: Array = setting["events"]
 	return events[0] as InputEvent
+
+
+static func ensure_audio_buses() -> void:
+	for bus_name in ["Weapons", "Foley", "Objective", "UI"]:
+		var index := AudioServer.get_bus_index(bus_name)
+		if index < 0:
+			AudioServer.add_bus()
+			index = AudioServer.get_bus_count() - 1
+			AudioServer.set_bus_name(index, bus_name)
+		AudioServer.set_bus_send(index, "Master")
+
+
+func _set_bus_volume(bus_name: String, value: float) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	AudioServer.set_bus_mute(index, is_zero_approx(value))
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.001)))
+
+
+func _audio_value(config: ConfigFile, key: String, fallback: float) -> float:
+	var value: Variant = config.get_value("audio", key, fallback)
+	return clampf(float(value), 0.0, 1.0) if _is_number(value) else fallback
 
 
 func _is_number(value: Variant) -> bool:

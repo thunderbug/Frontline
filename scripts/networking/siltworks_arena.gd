@@ -46,21 +46,21 @@ func _ready() -> void:
 		_add_label(Vector3(0, 3.2, -23.65), "%s  /  DEFEND" % defenders.display_name.to_upper(), defenders.marker_color)
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-58, -35, 0)
-		sun.light_energy = 1.0
+		sun.light_energy = 0.9
 		sun.shadow_enabled = true
-		sun.directional_shadow_max_distance = 42.0
+		sun.directional_shadow_max_distance = 52.0
 		add_child(sun)
 		var world := WorldEnvironment.new()
 		var environment := Environment.new()
 		environment.background_mode = Environment.BG_COLOR
-		environment.background_color = Color(0.42, 0.52, 0.58)
+		environment.background_color = Color(0.34, 0.43, 0.48)
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		environment.ambient_light_color = Color(0.78, 0.84, 0.94)
-		environment.ambient_light_energy = 0.65
+		environment.ambient_light_color = Color(0.69, 0.77, 0.78)
+		environment.ambient_light_energy = 0.58
 		environment.fog_enabled = true
-		environment.fog_light_color = Color(0.48, 0.57, 0.60)
-		environment.fog_light_energy = 0.3
-		environment.fog_density = 0.004
+		environment.fog_light_color = Color(0.42, 0.51, 0.54)
+		environment.fog_light_energy = 0.24
+		environment.fog_density = 0.0035
 		world.environment = environment
 		add_child(world)
 	update_objective(ObjectiveRound.Objective.BRIDGE, 0, 1)

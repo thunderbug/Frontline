@@ -29,6 +29,9 @@ var _notice := ""
 var _weapon_time := 0.0
 var _last_slot := -1
 var _board := false
+var _show_debug := false
+var _frame_ms := 16.7
+var _last_objective_signature := ""
 
 
 func _ready() -> void:
@@ -41,6 +44,12 @@ func _ready() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.draw.connect(_draw_hud)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
+		_show_debug = not _show_debug
+		_panel.queue_redraw()
 
 
 func update_status(player: CombatPlayer, tick: int, attack_score: int, defend_score: int,
@@ -69,6 +78,10 @@ func update_status(player: CombatPlayer, tick: int, attack_score: int, defend_sc
 	_task = ""
 	_clock = ""
 	if _round != null:
+		var signature := "%d:%d:%d" % [_round.number, _round.phase, _round.objective]
+		if not _last_objective_signature.is_empty() and signature != _last_objective_signature:
+			_notice = "OBJECTIVE UPDATE"
+		_last_objective_signature = signature
 		_update_objective(tick, rate)
 	elif player.role == ClassDefinition.Role.ENGINEER:
 		var station := abilities.station
@@ -107,6 +120,7 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_board = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_key_pressed(KEY_TAB)
+	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.12)
 	_hit_time = maxf(0, _hit_time - delta)
 	_weapon_time = maxf(0, _weapon_time - delta)
 	_panel.queue_redraw()
@@ -135,6 +149,8 @@ func _draw_hud() -> void:
 	_draw_map(Vector2(screen.x - 80, 80))
 	_draw_vitals(Vector2(16, screen.y - 78))
 	_draw_ammo(screen - Vector2(156, 78))
+	if _show_debug:
+		_draw_debug()
 	if _notice != "":
 		var at := Vector2(center.x - 108, screen.y - 118)
 		_panel.draw_rect(Rect2(at, Vector2(216, 30)), INK)
@@ -176,6 +192,14 @@ func _draw_ammo(at: Vector2) -> void:
 		var origin := at + Vector2(-60, -35)
 		_panel.draw_rect(Rect2(origin, Vector2(200, 30)), Color(INK, fade * 0.9))
 		_text(origin + Vector2(0, 20), CombatPlayer.WEAPONS[slot].display_name, Color(PAPER, fade), 14, HORIZONTAL_ALIGNMENT_CENTER, 200)
+
+
+func _draw_debug() -> void:
+	var at := Vector2(16, 16)
+	_panel.draw_rect(Rect2(at, Vector2(260, 74)), Color("10181bd9"))
+	_text(at + Vector2(10, 20), "PRESENTATION DEBUG  [F3]", GOLD, 12)
+	_text(at + Vector2(10, 40), "FPS %d   FRAME %.1f ms" % [Engine.get_frames_per_second(), _frame_ms], PAPER, 12)
+	_text(at + Vector2(10, 60), "PLAYERS %d   CLASS %s" % [players.size(), _player.class_config().display_name], MUTED, 12)
 
 
 func _map_point(pos: Vector3) -> Vector2:

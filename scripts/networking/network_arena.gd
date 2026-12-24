@@ -29,21 +29,21 @@ func _ready() -> void:
 	if show_geometry:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-58, -32, 0)
-		sun.light_energy = 1.05
+		sun.light_energy = 0.92
 		sun.shadow_enabled = true
-		sun.directional_shadow_max_distance = 48.0
+		sun.directional_shadow_max_distance = 56.0
 		add_child(sun)
 		var world := WorldEnvironment.new()
 		var environment := Environment.new()
 		environment.background_mode = Environment.BG_COLOR
-		environment.background_color = Color("#637681")
+		environment.background_color = Color("#53646b")
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		environment.ambient_light_color = Color("#b9c9c4")
-		environment.ambient_light_energy = 0.7
+		environment.ambient_light_color = Color("#aebdb7")
+		environment.ambient_light_energy = 0.62
 		environment.fog_enabled = true
-		environment.fog_light_color = Color("#84969a")
-		environment.fog_light_energy = 0.35
-		environment.fog_density = 0.006
+		environment.fog_light_color = Color("#77898d")
+		environment.fog_light_energy = 0.28
+		environment.fog_density = 0.0045
 		world.environment = environment
 		add_child(world)
 

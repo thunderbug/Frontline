@@ -87,6 +87,7 @@ func configure(team: int, role: int) -> void:
 			_box(self, Vector3(0.26, 0.105, 0.29), Vector3(0, 1.40, 0), canvas)
 			for side in [-1.0, 1.0]:
 				_box(self, Vector3(0.055, 0.09, 0.08), Vector3(side * 0.035, 1.23, -0.16), steel)
+	_add_class_marker(role)
 
 
 func equip(slot: int) -> void:
@@ -292,6 +293,22 @@ static func _box(parent: Node3D, size: Vector3, at: Vector3, material: StandardM
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return Parts.part(parent, mesh, at, material)
+
+
+func _add_class_marker(role: int) -> void:
+	var color := Color("#d7d0ac")
+	match role:
+		ClassDefinition.Role.MEDIC:
+			color = Color("#d8c6b7")
+		ClassDefinition.Role.ENGINEER:
+			color = Color("#d29a4a")
+		ClassDefinition.Role.SUPPORT:
+			color = Color("#729ab0")
+		ClassDefinition.Role.SCOUT:
+			color = Color("#a7ad78")
+	var marker := Parts.material(color, 0.78, 0.06)
+	var patch := _box(self, Vector3(0.13, 0.075, 0.018), Vector3(0, 1.16, -0.171), marker)
+	patch.name = "RoleMarker"
 
 
 static func _cloth(color: Color) -> StandardMaterial3D:

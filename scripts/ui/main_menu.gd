@@ -15,6 +15,10 @@ var _resume: Button
 var _status: Label
 var _timeout: Timer
 var _volume: HSlider
+var _weapons_volume: HSlider
+var _foley_volume: HSlider
+var _objective_volume: HSlider
+var _ui_volume: HSlider
 var _sensitivity: HSlider
 var _fullscreen: CheckButton
 var _bindings: OptionButton
@@ -141,6 +145,10 @@ func _connection_timeout() -> void:
 func _save_settings() -> void:
 	Settings.sensitivity = _sensitivity.value
 	settings.volume = _volume.value
+	settings.weapons_volume = _weapons_volume.value
+	settings.foley_volume = _foley_volume.value
+	settings.objective_volume = _objective_volume.value
+	settings.ui_volume = _ui_volume.value
 	settings.fullscreen = _fullscreen.button_pressed
 	settings.apply()
 	var result := settings.save_to()
@@ -231,6 +239,10 @@ func _build_menu() -> void:
 	fields.add_child(HSeparator.new())
 	_sensitivity = _slider(fields, "Mouse sensitivity", 0.1, 4.0, 0.05, Settings.sensitivity)
 	_volume = _slider(fields, "Master volume", 0.0, 1.0, 0.05, settings.volume)
+	_weapons_volume = _slider(fields, "Weapons volume", 0.0, 1.0, 0.05, settings.weapons_volume)
+	_foley_volume = _slider(fields, "Footsteps / reload volume", 0.0, 1.0, 0.05, settings.foley_volume)
+	_objective_volume = _slider(fields, "Objective volume", 0.0, 1.0, 0.05, settings.objective_volume)
+	_ui_volume = _slider(fields, "UI volume", 0.0, 1.0, 0.05, settings.ui_volume)
 	_fullscreen = CheckButton.new()
 	_fullscreen.button_pressed = settings.fullscreen
 	_row(fields, "Fullscreen", _fullscreen)
