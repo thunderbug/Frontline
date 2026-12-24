@@ -47,7 +47,7 @@ Material files are under `resources/art/maps/`. Presentation integration is in `
 
 ## Git commits
 
-Pending commit.
+- `14d949d feat: add CC0 near-realistic map materials`
 
 ## Models and tools used
 
