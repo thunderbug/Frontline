@@ -1,5 +1,9 @@
 # Frontline assets
 
+## Permission requirements for adaptations
+
+Frontline may use a remake or adaptation of an existing map or asset only when the project has documented permission or a licence that explicitly covers modification, redistribution and the intended commercial use. Each such entry must record the source URL, creator, licence or permission evidence, attribution requirements, modifications, and project path. A file being downloadable is not evidence of redistribution rights. Enemy Territory or ET: Legacy source code, protected trademarks, and unlicensed commercial assets remain excluded.
+
 ## Infantry and first-person arms
 
 [Mint's World War II Soldier](https://mint.gg/free-3d-models/world-war-ii-soldier) is a CC0 static GLB. Breakwater uses this body and face, an olive uniform and a netted helmet. The rigging tool separates the arms from the jacket, assigns fourteen joint weights, extracts both first-person hands and saves the 2048 x 2048 color and normal maps. The generated files are in `resources/art/` under `infantry.res`, `arm0.res`, `arm1.res` and `uniform*.jpg`.
