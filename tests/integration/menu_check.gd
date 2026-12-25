@@ -50,11 +50,17 @@ func _run() -> void:
 	var server := NetworkSession.new()
 	server.name = "NetworkSession"
 	server_root.add_child(server)
-	if server.start_server("127.0.0.1", PORT) != OK:
+	if server.start_server("127.0.0.1", PORT, ObjectiveRules.new()) != OK:
 		_fail("Could not start the menu test server")
 		return
 	var menu := Menu.instantiate()
 	root.add_child(menu)
+	if menu.get("_limbo_team") == null or menu.get("_limbo_class") == null or menu.get("_limbo_deploy") == null:
+		_fail("Limbo team, class and deploy controls were not built")
+		return
+	if menu.get("_limbo_team").item_count != 2 or menu.get("_limbo_class").item_count != CombatPlayer.CLASSES.size():
+		_fail("Limbo controls did not expose the current factions and classes")
+		return
 	menu.get("_port").text = "0"
 	menu.call("_connect_or_leave")
 	if menu.get("_session") != null or not String(menu.get("_status").text).contains("65535"):
@@ -71,13 +77,30 @@ func _run() -> void:
 		if menu.get("_in_match") != true:
 			_fail("Menu could not join the match on attempt %d" % (attempt + 1))
 			return
+		if attempt == 0:
+			menu.get("_panel").show()
+			menu.get("_limbo_team").select(1)
+			menu.get("_limbo_class").select(ClassDefinition.Role.MEDIC)
+			for frame in 8:
+				await physics_frame
+			if menu.get("_limbo_team").selected != 1 or menu.get("_limbo_class").selected != ClassDefinition.Role.MEDIC:
+				_fail("Limbo selection changed while the menu was open")
+				return
+			menu.call("_deploy_limbo_selection")
+			for frame in 18:
+				await physics_frame
+			var peer_id: int = menu.get("_session").multiplayer.get_unique_id()
+			var selected := server.get_combat(peer_id)
+			if selected == null or selected.team != 1 or selected.requested_role != ClassDefinition.Role.MEDIC:
+				_fail("Server did not accept the limbo team and class selection")
+				return
 		menu.call("_connect_or_leave")
 		await process_frame
 		await process_frame
 		if menu.get("_session") != null or menu.get("_in_match") == true:
 			_fail("Leaving the match did not restore the menu")
 			return
-	print("PASS: saved client settings, binding reset, menu validation, join, leave and rejoin")
+	print("PASS: saved client settings, binding reset, limbo selection, menu validation, join, leave and rejoin")
 	quit()
 
 

@@ -9,4 +9,4 @@
 - [x] Phase 6 — Playtesting and balance, verified technically
 - [x] Phase 7 — Art, animation and audio, owner review
 - [x] Phase 8 — Release preparation, verified technically
-- [ ] Phase 9 — Expansion, first increment complete
+- [ ] Phase 9 — Expansion, original limbo/match-flow increment complete; owner review

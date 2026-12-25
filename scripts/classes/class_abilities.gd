@@ -67,8 +67,11 @@ func handle(
 ) -> void:
 	var player := players[peer_id]
 	var body := bodies[peer_id]
-	if command.role >= 0:
+	if command.role >= 0 and command.role < ClassDefinition.COUNT:
 		player.requested_role = command.role
+		# A limbo request is accepted by the server, then applied at a safe spawn
+		# location. If the player is away from spawn it remains queued for the next
+		# respawn wave.
 		if player.is_alive() and body.global_position.distance_to(spawn) <= SPAWN_SELECTION_RANGE:
 			player.change_role(command.role, tick)
 	if not player.is_alive() or command.observed_tick < player.life_start or tick < player.next_ability_tick:

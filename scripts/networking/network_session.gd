@@ -149,6 +149,24 @@ func get_team_score(team: int) -> int:
 	return _combat.team_score[team]
 
 
+func get_player_count() -> int:
+	return _players.size()
+
+
+func get_team_counts() -> Vector2i:
+	var counts := Vector2i.ZERO
+	for player: CombatPlayer in _combat_players.values():
+		if player.team == 0:
+			counts.x += 1
+		elif player.team == 1:
+			counts.y += 1
+	return counts
+
+
+func get_map_definition() -> MapDefinition:
+	return _map_definition
+
+
 func _on_peer_connected(peer_id: int) -> void:
 	var index := _available_spawn()
 	_add_player(peer_id, _spawn_position(index), index)

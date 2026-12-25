@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an original Frontline limbo/match-flow screen with team and class selection, class descriptions, mission/objective state, live roster counts and server-validated Deploy requests. Escape/F10, Resume, Leave match, settings/rebinding and Quit remain available; spectator state is intentionally deferred.
+
 - Added the first near-realistic WWII industrial polish pass: tuned environment lighting/fog, added class role markers, separated weapon/foley/objective/UI audio buses with persisted controls, and added an F3 FPS/frame-time presentation overlay.
 
 - Added the ET-inspired map foundation: map definitions and a registry now provide Siltworks metadata, spawn slots, objective points and selected-map replication without changing the existing round rules.

@@ -24,6 +24,20 @@ var _fullscreen: CheckButton
 var _bindings: OptionButton
 var _rebind: Button
 var _capturing: bool = false
+var _limbo_team: OptionButton
+var _limbo_class: OptionButton
+var _limbo_description: Label
+var _limbo_objective: Label
+var _limbo_roster: Label
+var _limbo_deploy: Button
+
+const CLASS_DESCRIPTIONS: PackedStringArray = [
+	"Front-line rifleman. Carries the heaviest specialist weapon and anchors an assault.",
+	"Combat medic. Restores teammates and can revive a downed ally before the next wave.",
+	"Field engineer. Builds the bridge, arms the relay and handles objective repairs.",
+	"Supply support. Delivers ammunition so the team can keep pressure on a position.",
+	"Recon scout. Marks enemy movement for the team and carries a precision carbine.",
+]
 
 
 func _ready() -> void:
@@ -46,6 +60,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			_panel.show()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_refresh_limbo(true)
 			_resume.grab_focus()
 		get_viewport().set_input_as_handled()
 	elif _capturing:
@@ -87,6 +102,7 @@ func _connect_or_leave() -> void:
 	get_tree().root.add_child(_session)
 	_session.connection_ended.connect(_return_to_menu)
 	_session.player_joined.connect(_on_player_joined)
+	_session.combat_updated.connect(_on_combat_updated)
 	var result := _session.start_client(host, port, DisplayServer.get_name() != "headless")
 	if result != OK:
 		_return_to_menu("Could not start connection (%s)." % error_string(result))
@@ -106,7 +122,12 @@ func _on_player_joined(peer_id: int) -> void:
 	_join.text = "Leave match"
 	_resume.show()
 	_status.text = "Connected. Press F10 during play to open this menu."
+	_refresh_limbo(true)
 	_resume_match()
+
+
+func _on_combat_updated(_tick: int) -> void:
+	_refresh_limbo()
 
 
 func _resume_match() -> void:
@@ -128,12 +149,75 @@ func _return_to_menu(message: String) -> void:
 	_host.editable = true
 	_port.editable = true
 	_resume.hide()
+	if _limbo_deploy != null:
+		_limbo_deploy.disabled = true
 	_join.text = "Join server"
 	_status.text = message
 	_panel.show()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_join.grab_focus()
+
+
+func _deploy_limbo_selection() -> void:
+	if not is_instance_valid(_session) or not _in_match or _limbo_team == null or _limbo_class == null:
+		return
+	_session.send_input(
+		Vector2.ZERO, 0.0, false, false, false, 0.0, false, false, -1,
+		_limbo_class.selected, false, false, _limbo_team.selected
+	)
+	_status.text = "Assignment submitted. Team changes apply before the next active round; class changes apply at spawn or on your next wave."
+	_resume_match()
+
+
+func _refresh_limbo(force_selection: bool = false) -> void:
+	if _limbo_team == null or not _in_match or not is_instance_valid(_session):
+		return
+	var local := _session.get_combat(multiplayer.get_unique_id())
+	if local != null and (force_selection or not _panel.visible):
+		_limbo_team.select(clampi(local.team, 0, CombatMatch.FACTIONS.size() - 1))
+		_limbo_class.select(clampi(local.requested_role, 0, CombatPlayer.CLASSES.size() - 1))
+		_update_class_description(_limbo_class.selected)
+	var definition: MapDefinition = _session.get_map_definition()
+	var map_name: String = "Current operation"
+	var mission: String = "Complete the team objective before the clock expires."
+	if definition != null:
+		map_name = definition.display_name
+		mission = definition.mission_text
+	var round := _session.get_objective_round()
+	var phase_text := "Waiting for both teams"
+	var objective_text := "Build the bridge and advance to the relay."
+	if round != null:
+		match round.phase:
+			ObjectiveRound.Phase.WARMUP:
+				phase_text = "Warm-up / deploy when ready"
+			ObjectiveRound.Phase.ACTIVE:
+				phase_text = "Round active / respawn waves enabled"
+			ObjectiveRound.Phase.RESULT:
+				phase_text = "Round result / preparing the next wave"
+		match round.objective:
+			ObjectiveRound.Objective.TARGET:
+				objective_text = "Reach the relay core and plant the charge."
+			ObjectiveRound.Objective.ARMED:
+				objective_text = "Protect the armed relay until detonation, or defuse it."
+			ObjectiveRound.Objective.DESTROYED:
+				objective_text = "Relay destroyed. Awaiting the next round."
+	_limbo_objective.text = "%s\n%s\n\n%s\n\n%s" % [map_name.to_upper(), mission, objective_text, phase_text]
+	var counts := _session.get_team_counts()
+	_limbo_roster.text = "ROSTER  %d / %d\n%s  %d     %s  %d" % [
+		_session.get_player_count(), NetworkSession.MAX_PLAYERS,
+		CombatMatch.FACTIONS[0].display_name, counts.x,
+		CombatMatch.FACTIONS[1].display_name, counts.y,
+	]
+	_limbo_deploy.disabled = false
+
+
+func _update_class_description(index: int) -> void:
+	if _limbo_description == null:
+		return
+	var safe_index := clampi(index, 0, CombatPlayer.CLASSES.size() - 1)
+	var class_config := CombatPlayer.CLASSES[safe_index]
+	_limbo_description.text = "%s\n%s" % [class_config.display_name.to_upper(), CLASS_DESCRIPTIONS[safe_index]]
 
 
 func _connection_timeout() -> void:
@@ -220,6 +304,7 @@ func _build_menu() -> void:
 		var caption := _label(fields, "%s  ·  %s" % [faction.unit_name, faction.coalition])
 		caption.add_theme_color_override("font_color", faction.marker_color)
 	_add_limbo_dashboard(fields)
+	_add_limbo_controls(fields)
 	fields.add_child(HSeparator.new())
 	var connection_title := _label(fields, "SERVER CONNECTION")
 	connection_title.add_theme_font_size_override("font_size", 16)
@@ -269,6 +354,71 @@ func _build_menu() -> void:
 	_timeout.timeout.connect(_connection_timeout)
 	add_child(_timeout)
 	_host.grab_focus()
+
+
+func _add_limbo_controls(parent: VBoxContainer) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "LimboSelection"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#172329")
+	style.border_color = Color("#8b744b")
+	style.set_border_width_all(1)
+	style.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	panel.add_child(content)
+	var title := _label(content, "LIMBO  ·  CHOOSE YOUR ASSIGNMENT")
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("#f3c46a"))
+	var hint := _label(content, "Select a team and class, review the mission, then deploy. The server validates every selection.")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", Color("#bcc7c4"))
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override("separation", 12)
+	content.add_child(choices)
+	var team_box := VBoxContainer.new()
+	team_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_child(team_box)
+	_label(team_box, "TEAM")
+	_limbo_team = OptionButton.new()
+	_limbo_team.name = "LimboTeam"
+	for faction: FactionDefinition in CombatMatch.FACTIONS:
+		_limbo_team.add_item("%s  ·  %s" % [faction.display_name, faction.coalition])
+	team_box.add_child(_limbo_team)
+	var class_box := VBoxContainer.new()
+	class_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_child(class_box)
+	_label(class_box, "CLASS")
+	_limbo_class = OptionButton.new()
+	_limbo_class.name = "LimboClass"
+	for class_config: ClassDefinition in CombatPlayer.CLASSES:
+		_limbo_class.add_item(class_config.display_name)
+	class_box.add_child(_limbo_class)
+	_limbo_description = _label(content, "")
+	_limbo_description.name = "LimboClassDescription"
+	_limbo_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_limbo_description.custom_minimum_size.y = 42
+	_limbo_description.add_theme_color_override("font_color", Color("#d9e7d5"))
+	_limbo_class.item_selected.connect(_update_class_description)
+	_update_class_description(0)
+	_limbo_objective = _label(content, "")
+	_limbo_objective.name = "LimboMission"
+	_limbo_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_limbo_objective.custom_minimum_size.y = 88
+	_limbo_objective.add_theme_color_override("font_color", Color("#e1d7b4"))
+	_limbo_roster = _label(content, "ROSTER  Waiting for connection")
+	_limbo_roster.name = "LimboRoster"
+	_limbo_roster.add_theme_color_override("font_color", Color("#a6c2c2"))
+	var actions := HBoxContainer.new()
+	content.add_child(actions)
+	_limbo_deploy = _button(actions, "Deploy", _deploy_limbo_selection)
+	_limbo_deploy.name = "LimboDeploy"
+	_limbo_deploy.disabled = true
+	var limbo_note := _label(content, "Escape / F10 toggles this screen in a match. Use Resume, Leave match, settings or Quit below.")
+	limbo_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	limbo_note.add_theme_color_override("font_color", Color("#8ea4a2"))
 
 
 func _add_limbo_dashboard(parent: VBoxContainer) -> void:

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 7 — Art, animation and audio — map presentation/objective polish in owner review.
+Phase 9 — Original limbo and match flow — owner review.
 
 ## Completed
 
@@ -18,6 +18,7 @@ Phase 7 — Art, animation and audio — map presentation/objective polish in ow
 - Added server-authoritative collision for living players and substantial Siltworks props. Client replicas remain non-blocking while local prediction still collides with world geometry; dead players become pass-through. Bridge rails and relay structures now provide collision for movement, hitscan and line-of-sight.
 - Added the first near-realistic WWII industrial polish increment: tuned Siltworks/skirmish lighting and fog, added readable class role markers, added separate Weapons/Foley/Objective/UI audio buses with persisted volume controls, and added an F3 presentation debug overlay for FPS/frame time.
 - Added the first ET-inspired overhaul foundation: Siltworks now loads through a map definition and registry, objective points and spawn slots are map data, and the selected map ID replicates to clients without changing the existing objective behavior.
+- Added the original Frontline limbo/match-flow increment: team and class selection, class descriptions, mission/objective state, live roster counts and server-validated Deploy requests. Escape/F10, Resume, Leave match, settings/rebinding and Quit remain available.
 - Set Siltworks in fictional Western Europe in 1944. Added Breakwater Section on the Allied side and Ironbank Detachment on the Axis side, with five original character models and names per faction.
 - Added client prediction, server reconciliation and remote-player interpolation.
 - Added desktop connection menu, persistent settings and Linux client/server build presets.
@@ -34,4 +35,4 @@ Godot 4.8 was run from `tools/godot/Godot_v4.8-stable_linux.x86_64`. The map-def
 
 ## Next action
 
-Review Siltworks and skirmish visually in a graphical match, especially material scale, texture repetition, route readability, bridge staging, relay visibility, class markers, category audio balance, collision feel and frame time using F3. Next development step is the limbo/match-flow overhaul. Windows package creation remains an owner-side verification item.
+Review the limbo/match-flow screen in a graphical match: team/class selection, mission readability, roster counts, Deploy, Escape/F10, settings, disconnect and Quit. A true spectator state and the second objective map remain deliberately deferred until this increment is approved. Windows package creation remains an owner-side verification item.
