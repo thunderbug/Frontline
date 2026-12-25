@@ -20,6 +20,17 @@ var winner: int = -1
 var number: int = 1
 var _last_work: int = -1
 var _replicated_work: int = 0
+var build_point: Vector3 = BUILD_POINT
+var arm_point: Vector3 = ARM_POINT
+var map_id: String = "siltworks"
+
+
+func configure_map(definition) -> void:
+	if definition == null:
+		return
+	map_id = definition.map_id
+	build_point = definition.build_point
+	arm_point = definition.arm_point
 
 
 func advance(tick: int, both_teams: bool) -> bool:
@@ -86,7 +97,7 @@ func working_team() -> int:
 
 
 func work_point() -> Vector3:
-	return BUILD_POINT if objective == Objective.BRIDGE else ARM_POINT
+	return build_point if objective == Objective.BRIDGE else arm_point
 
 
 func needed_work() -> int:

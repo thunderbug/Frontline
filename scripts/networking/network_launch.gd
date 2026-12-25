@@ -97,7 +97,9 @@ func _launch() -> void:
 				_fail("Invalid map package manifest: %s" % map_error)
 				return
 		print("Server '%s' rotation: %s" % [config.hostname, ", ".join(config.map_rotation)])
-		result = session.start_server(address, port, rules, telemetry, bots, map_package if map_package_configured else null)
+		var selected_map_id := config.map_rotation[0] if not config.map_rotation.is_empty() else "siltworks"
+		result = session.start_server(address, port, rules, telemetry, bots,
+			map_package if map_package_configured else null, selected_map_id)
 	else:
 		if DisplayServer.get_name() != "headless":
 			var settings := preload("res://scripts/ui/client_settings.gd").new()

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MapDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/map_definition.gd" id="1_definition"]
+[ext_resource type="Resource" path="res://resources/match/siltworks.tres" id="2_rules"]
+
+[resource]
+script = ExtResource("1_definition")
+map_id = "siltworks"
+display_name = "Siltworks"
+mission_text = "Build the bridge, reach the relay core and protect the charge before the deadline."
+rules = ExtResource("2_rules")
+spawn_positions = PackedVector3Array(1.5, 0.12, 21.3, -1.5, 0.12, -21.3, 1.5, 0.12, 21.3, -1.5, 0.12, -21.3, 4.5, 0.12, 21.3, -4.5, 0.12, -21.3, 4.5, 0.12, 21.3, -4.5, 0.12, -21.3, 7.5, 0.12, 21.3, -7.5, 0.12, -21.3, 7.5, 0.12, 21.3, -7.5, 0.12, -21.3)
+build_point = Vector3(0, 0.75, 4.55)
+arm_point = Vector3(0, 0.85, -13.1)
+fall_y = -2.0

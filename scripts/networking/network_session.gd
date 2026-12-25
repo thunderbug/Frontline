@@ -12,6 +12,7 @@ const LOCAL_VIEW := preload("res://scenes/player/local_view.tscn")
 const Arena := preload("res://scripts/networking/network_arena.gd")
 const Telemetry := preload("res://scripts/networking/server_telemetry.gd")
 const ClientMotion := preload("res://scripts/networking/client_motion.gd")
+const MapRegistry := preload("res://scripts/maps/map_registry.gd")
 const MapPackageScript := preload("res://scripts/maps/map_package.gd")
 const MapDownloaderScript := preload("res://scripts/maps/map_downloader.gd")
 const SERVER_ID: int = 1
@@ -43,7 +44,7 @@ var _bodies: Dictionary[int, PlayerMovement] = {}
 var _combat := CombatMatch.new()
 var _abilities := ClassAbilities.new()
 var _round: ObjectiveRound
-var _objective_arena: SiltworksArena
+var _objective_arena
 var _station_visual: MeshInstance3D
 var _pack_visuals: Array[MeshInstance3D] = []
 var _sighting_marker: Label3D
@@ -63,11 +64,13 @@ var _hud: CombatHud
 var _telemetry: Telemetry
 var _map_package_info: Dictionary = {}
 var _map_downloader
+var _map_id: String = MapRegistry.DEFAULT_MAP_ID
+var _map_definition
 
 
 func start_server(
 	bind_ip: String, port: int, objective_rules: ObjectiveRules = null, telemetry: bool = false,
-	bots: int = 0, map_package = null
+	bots: int = 0, map_package = null, map_id: String = MapRegistry.DEFAULT_MAP_ID
 ) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
@@ -75,12 +78,15 @@ func start_server(
 	if result != OK:
 		return result
 	_server = true
+	_map_id = MapRegistry.normalize_map_id(map_id)
+	_map_definition = MapRegistry.definition(_map_id)
 	set_process(false)
 	if telemetry:
 		_telemetry = Telemetry.new()
 	if objective_rules != null:
 		_round = ObjectiveRound.new()
 		_round.rules = objective_rules
+		_round.configure_map(_map_definition)
 	if map_package != null:
 		var map_error: String = map_package.validate()
 		if not map_error.is_empty():
@@ -119,7 +125,7 @@ func _add_arena() -> void:
 		return
 	var arena: Arena
 	if _round != null:
-		_objective_arena = SiltworksArena.new()
+		_objective_arena = MapRegistry.arena(_map_id, _show_client)
 		arena = _objective_arena
 	else:
 		arena = Arena.new()
@@ -174,7 +180,7 @@ func _available_spawn(team: int = -1) -> int:
 
 
 func _spawn_position(index: int) -> Vector3:
-	return SiltworksArena.spawn_for(index) if _round != null else CombatMatch.spawn_for(index)
+	return _map_definition.spawn_for(index) if _round != null and _map_definition != null else CombatMatch.spawn_for(index)
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -183,6 +189,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		var rules := _round.rules
 		_round = ObjectiveRound.new()
 		_round.rules = rules
+		_round.configure_map(_map_definition)
 		_reset_round()
 	_announce_leave.call_deferred(peer_id)
 	print("Player %d left (%d/%d)" % [peer_id, _players.size(), MAX_PLAYERS])
@@ -192,7 +199,7 @@ func _announce_join(peer_id: int) -> void:
 	# Wait until ENet finishes polling so a batch of joins and leaves has a stable roster.
 	if not _players.has(peer_id):
 		return
-	_configure_objective.rpc_id(peer_id, _round != null)
+	_configure_objective.rpc_id(peer_id, _round != null, _map_id)
 	_receive_map_manifest.rpc_id(peer_id, _map_package_info)
 	for other_id: int in _players:
 		if other_id != peer_id:
@@ -208,9 +215,12 @@ func _announce_leave(peer_id: int) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _configure_objective(enabled: bool) -> void:
+func _configure_objective(enabled: bool, map_id: String) -> void:
 	if enabled:
+		_map_id = MapRegistry.normalize_map_id(map_id)
+		_map_definition = MapRegistry.definition(_map_id)
 		_round = ObjectiveRound.new()
+		_round.configure_map(_map_definition)
 	_add_arena()
 
 
@@ -394,7 +404,7 @@ func _physics_process(delta: float) -> void:
 			actions[peer_id] = slot.input
 		elif _simulate_player(slot, delta, combat_player):
 			actions[peer_id] = slot.input
-		if _round != null and combat_player.is_alive() and slot.body.position.y < SiltworksArena.FALL_Y:
+		if _round != null and combat_player.is_alive() and _map_definition != null and slot.body.position.y < _map_definition.fall_y:
 			if active:
 				combat_player.health = 0
 				combat_player.deaths += 1

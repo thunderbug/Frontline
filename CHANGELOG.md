@@ -4,6 +4,8 @@
 
 - Added the first near-realistic WWII industrial polish pass: tuned environment lighting/fog, added class role markers, separated weapon/foley/objective/UI audio buses with persisted controls, and added an F3 FPS/frame-time presentation overlay.
 
+- Added the ET-inspired map foundation: map definitions and a registry now provide Siltworks metadata, spawn slots, objective points and selected-map replication without changing the existing round rules.
+
 - Added server-authoritative player collision, pass-through dead bodies and solid collision for substantial bridge and relay props. Client replicas remain non-blocking while predicted movement still collides with map geometry.
 
 - Upgraded the Siltworks and skirmish environments with original industrial geometry, materials, lighting, cover dressing and objective presentation. Bridge construction now reveals staged deck sections while progress advances; the relay shows its planted charge and alarm state.
